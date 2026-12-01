@@ -7,7 +7,7 @@
 还原为严格同尺寸 mask。
 
 接口：**通用 OpenAI 兼容** `POST {base_url}/images/generations`（JSON，不用 multipart），
-base_url / model 全部来自 vlm_config.json 的 igm 段，不绑定任何厂商。
+默认从项目根目录 .env 读取 IGM 的服务地址、模型及密钥，推理参数来自 vlm_config.json。
 
 定位：**本模块就是现役的图像分割通路**——图像分割已不走"人工标注造真值 + 训练分割网络"那条路，
 故 IGM 产物是**生产交付件**，不是喂标注/训练的预标注件。
@@ -68,6 +68,7 @@ import numpy as np
 # （本体表找不到 → IGM 阶段直接崩；结果目录落到 segmentation/results/），故改由 paths 统一派生。
 import paths  # noqa: E402
 from geom import to_polygon  # noqa: E402 掩码→多边形原语（2026-09-29 三引擎管线归档时上收）
+from lib.runtime.api_settings import model_api_settings, with_model_endpoint  # noqa: E402
 from ls_common import load_config  # noqa: E402
 import association_policy as assoc  # noqa: E402 连通域关联策略（规则表，非 if/else）
 
@@ -206,19 +207,23 @@ def load_feature_desc(feature_id):
 
 # ---------------------------------------------------------------- 配置
 def load_igm_cfg():
-    """读取 vlm_config.json 的 igm 段。缺段或关键项缺失即报错退出（不做静默降级）。"""
+    """用同一次 .env 读取绑定 IGM 地址、模型及密钥。"""
     cfg = load_config()
     cfg_igm = cfg.get("igm")
     if not cfg_igm:
-        sys.exit("[FAIL] vlm_config.json 缺少 igm 段。请照 vlm_config.json.example 的 igm 模板补充"
-                 "（base_url / model 必填，api_key 可留空回退 vlm.api_key，或用环境变量 IGM_API_KEY）")
+        sys.exit("[FAIL] vlm_config.json 缺少 igm 段。请照 vlm_config.json.example 的 igm 模板补充。")
+    project_env = model_api_settings(paths.VLM_CONFIG_PATH).get("igm", {})
+    cfg_igm = with_model_endpoint(cfg_igm, project_env)
     if not cfg_igm.get("base_url") or not cfg_igm.get("model"):
-        sys.exit("[FAIL] vlm_config.json 的 igm 段缺少 base_url 或 model")
-    return cfg_igm, cfg.get("vlm", {})
+        sys.exit("[FAIL] 请检查项目根目录 .env 的 IGM_BASE_URL 和 IGM_MODEL。")
+    api_key, source = resolve_igm_key(cfg_igm, cfg.get("vlm", {}), project_env=project_env)
+    return cfg_igm, api_key, source
 
 
-def resolve_igm_key(cfg_igm, cfg_vlm):
-    """密钥优先级：环境变量 IGM_API_KEY > igm.api_key > vlm.api_key（同厂商同账号可复用）。"""
+def resolve_igm_key(cfg_igm, cfg_vlm, *, project_env=None):
+    """优先项目 IGM 密钥，保留旧档案的凭据回退。"""
+    if project_env and project_env.get("api_key"):
+        return project_env["api_key"], ".env:IGM_API_KEY"
     env_name = cfg_igm.get("api_key_env", "IGM_API_KEY")
     key = os.environ.get(env_name, "").strip()
     if key:
@@ -226,7 +231,7 @@ def resolve_igm_key(cfg_igm, cfg_vlm):
     key = (cfg_igm.get("api_key") or "").strip()
     if key:
         return key, "igm.api_key"
-    key = (cfg_vlm.get("api_key") or "").strip()
+    key = (cfg_vlm.get("api_key") or "").strip() if not project_env else ""
     if key:
         return key, "vlm.api_key(回退)"
     return "", ""
@@ -1264,8 +1269,7 @@ def main():
                         + (f" | 特征={args.feature}" if not args.prompt else ""))
     box_print("发给 IGM 的提示词（完整）", prompt)
 
-    cfg_igm, cfg_vlm = load_igm_cfg()
-    api_key, key_src = resolve_igm_key(cfg_igm, cfg_vlm)
+    cfg_igm, api_key, key_src = load_igm_cfg()
     # 画布尺寸：--size 显式优先；否则 size_mode=auto 按原图长宽比自适应（见 pick_size），
     # 不然沿用配置里的固定 size。自适应会把画布面积真正用于内容，避免固定方形画布的补边浪费。
     size_note = ""
@@ -1301,7 +1305,7 @@ def main():
         call_igm(cfg_igm, api_key, b64, prompt, size, dry_run=True)
         return 0
     if not api_key:
-        fail("4/7 调用", "未配置 IGM API key（环境变量 IGM_API_KEY / igm.api_key / vlm.api_key 皆为空）")
+        fail("4/7 调用", "未配置分割 API 密钥，请检查项目根目录 .env 的 IGM_API_KEY")
 
     t0 = time.time()
     payload, err = call_igm(cfg_igm, api_key, b64, prompt, size)

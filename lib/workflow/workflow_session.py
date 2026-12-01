@@ -68,7 +68,11 @@ class WorkflowSession:
                 self.yolo_signature[key] = file_hash(path)
             self.yolo_python = interpreter(yolo['python'])
             self.yolo_signature['python'] = file_hash(self.yolo_python)
-            self.yolo_signature['taxonomy_config'] = runtime.config_identity
+            # YOLO verifies the taxonomy file itself, not the Agent's VLM profile.
+            taxonomy_path = Path(paths.VLM_CONFIG_PATH)
+            self.yolo_signature['taxonomy_config'] = (
+                file_hash(taxonomy_path) if taxonomy_path.is_file() else 'unconfigured'
+            )
             if config.get('cnn_weights') or config.get('cnn_meta'):
                 from TCM_Fusion.lib.vision.stage2_classifier import model_profile
                 self.cnn_signature = model_profile(config)

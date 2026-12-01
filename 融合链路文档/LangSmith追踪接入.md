@@ -13,7 +13,7 @@ LangSmith Tracing 接收调用摘要并提供网页调用树。观察命令读�
 
 已完成的目录直接生成回放并退出。进行中的目录每两秒核对工件变化，任务结束后退出。可以在指定目录或 `job.json` 尚未创建时开启，终端会先提示等待。输入包含多个运行的样品目录时，传入具体的 `runs/fusion_<id>`。按 **Ctrl+C** 退出观察。
 
-脚本自动读取本机 `config/langsmith.local.json` 的密钥与目的地，附上原记录中的模型选择简述。加 `-Preview` 可做本地预览。更换密钥时更新该文件中的 `api_key`。
+脚本从项目根目录 `.env` 读取 `LANGSMITH_API_KEY` 与目的地，附上原记录中的模型选择简述。加 `-Preview` 可做本地预览。 [配置模板](../.env.example)
 
 要查看 Agent 给视觉模型的具体问题，可加 `-IncludeVisualObservations`。规划节点的 `planned_visual_questions` 展示本轮选择的委托，工具节点的 `visual_observation` 展示实际回执，下一轮规划输入的 `previous_visual_observations` 展示送回模型的内容。分块补扫逐块记录。`cnn_only` 表示分类由 CNN 完成，该步没有发送 GLM 图像请求。`unreported` 表示缺少合格的附加描述。默认展示数量、状态和可读性；开启选项后投影会过滤含路径、密钥等敏感模式的文字。历史记录只能展示当时保存的字段。
 
@@ -25,7 +25,7 @@ LangSmith Tracing 接收调用摘要并提供网页调用树。观察命令读�
 
 1. 登录 LangSmith，选定工作区。若左侧是 **Tracing Projects**，新建一个名为 `TCM-Fusion` 的项目或选择已有项目。
 2. 若工作区按 Agent 管理，在 **+ Agent → Connect → Connect an existing agent** 中注册外部 Agent。当前工作区已选用标识 `tcm-fussion` 和 **Local** 环境。在其他工作区使用时填写对应 Agent 的标识。[注册外部 Agent](https://docs.langchain.com/langsmith/create-an-agent#name-an-agent-traced-from-outside-langsmith)
-3. 首次配置或更换账号时，在 **Settings → API Keys** 创建追踪密钥，写入 `config/langsmith.local.json` 的 `api_key`。若密钥跨多个工作区，在 **Settings → General** 复制对应的 Workspace ID 并写入 `workspace_id`。[密钥、工作区和 API 区域](https://docs.langchain.com/langsmith/create-account-api-key)
+3. 首次配置或更换账号时，在 **Settings → API Keys** 创建追踪密钥，写入项目根目录 `.env` 的 `LANGSMITH_API_KEY`。若密钥跨多个工作区，在 **Settings → General** 复制对应的 Workspace ID 并写入 `LANGSMITH_WORKSPACE_ID`。 [密钥、工作区和 API 区域](https://docs.langchain.com/langsmith/create-account-api-key)
 
 ## 先用已完成的 case 预览
 
@@ -41,26 +41,25 @@ $case = 'D:\TCM_Fusion\运行结果\你的样品目录'
 
 ## 把选中的追踪发到网页
 
-Python 观察入口读取同一份本机配置。临时切换目的地可用下列环境变量覆盖。
+在项目根目录 `.env` 选择一组目的地字段。
 
 Project 工作区使用项目名。
 
-```powershell
-$env:LANGSMITH_PROJECT = 'TCM-Fusion'
+```dotenv
+LANGSMITH_PROJECT=TCM-Fusion
+LANGSMITH_AGENT_ID=
+LANGSMITH_AGENT_ENVIRONMENT=
 ```
 
-Agent 工作区使用注册时填写的标识和环境。本机配置已填写 `tcm-fussion / local` 和美国区 API 地址。换到其他目的地时可以显式设置环境变量。
+Agent 工作区使用注册时填写的标识和环境。下例使用原工作区的 Agent 标识。
 
-```powershell
-$env:LANGSMITH_PROJECT = $null
-$env:LANGCHAIN_PROJECT = $null
-$env:LANGCHAIN_SESSION = $null
-$env:LANGSMITH_ENDPOINT = 'https://api.smith.langchain.com'
-$env:LANGSMITH_AGENT_ID = 'tcm-fussion'
-$env:LANGSMITH_AGENT_ENVIRONMENT = 'local'
+```dotenv
+LANGSMITH_PROJECT=
+LANGSMITH_AGENT_ID=tcm-fussion
+LANGSMITH_AGENT_ENVIRONMENT=local
 ```
 
-需要指定工作区或区域时，在观察终端设置 `LANGSMITH_WORKSPACE_ID` 或 `LANGSMITH_ENDPOINT`。桥接通过显式命令控制上传。
+需要指定工作区或区域时，填写 `.env` 里的 `LANGSMITH_WORKSPACE_ID` 或 `LANGSMITH_ENDPOINT`。观察入口通过显式命令上传。
 
 ```powershell
 & $python -X utf8 -m TCM_Fusion.cli.langsmith_trace $case --upload

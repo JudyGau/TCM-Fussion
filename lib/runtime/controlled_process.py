@@ -15,8 +15,8 @@ import subprocess
 import time
 from pathlib import Path
 import paths
-from lib.runtime.vlm_settings import project_vlm_env
-from TCM_Fusion.lib.runtime.storage import IntegrationError
+from lib.runtime.api_settings import project_api_env
+from TCM_Fusion.lib.runtime.storage import IntegrationError, read_json
 from contextlib import contextmanager
 
 
@@ -31,19 +31,18 @@ def safe_log(path, env):
                 if len(value)>=8 and any(word in key.upper() for word in ("API_KEY","TOKEN","SECRET")):
                     text=text.replace(value,"[REDACTED]")
             config=Path(paths.DETECTION_CONFIG_DIR)/'vlm_config.json'
-            if config.is_file():
-                from TCM_Fusion.lib.runtime.storage import read_json
-                try:
-                    project_key = project_vlm_env(config).get("api_key")
-                    if project_key:
-                        text = text.replace(project_key, "[REDACTED]")
+            try:
+                for key, value in project_api_env().items():
+                    if key.endswith("_API_KEY"):
+                        text = text.replace(value, "[REDACTED]")
+                if config.is_file():
                     cfg=read_json(config)
                     for section in ('vlm','igm','labelstudio'):
                         for key in ('api_key','token'):
                             value=cfg.get(section,{}).get(key)
                             if isinstance(value,str) and value:text=text.replace(value,'[REDACTED]')
-                except (ValueError,OSError,AttributeError):
-                    text='[LOG WITHHELD: credential config could not be read]'
+            except (ValueError,OSError,AttributeError):
+                text='[LOG WITHHELD: credential config could not be read]'
             Path(path).write_text(text,"utf-8")
 
 

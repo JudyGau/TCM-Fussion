@@ -14,6 +14,7 @@ import sys
 import time
 
 import paths
+from lib.runtime.api_settings import project_api_env
 from TCM_Fusion.lib.offline.langsmith_trace import (
     LangSmithPublisher, find_run, load_vocabulary, optional_json, project_trace,
 )
@@ -32,13 +33,22 @@ def _publisher():
     fields = ("endpoint", "agent_id", "environment", "workspace_id", "api_key")
     if not isinstance(local, dict) or any(not isinstance(local.get(name, ""), str) for name in fields):
         raise IntegrationError("TRACE_CONFIG", "config/langsmith.local.json 的追踪配置字段须为字符串。")
-    key = os.environ.get("LANGSMITH_API_KEY", "").strip() or local.get("api_key", "").strip()
+    try:
+        settings = project_api_env()
+    except (OSError, ValueError):
+        raise IntegrationError("TRACE_CONFIG", "无法读取项目根目录 .env 的 LangSmith 配置。") from None
+    key = (settings.get("LANGSMITH_API_KEY") or os.environ.get("LANGSMITH_API_KEY", "").strip()
+           or local.get("api_key", "").strip())
     if not key:
-        raise IntegrationError("TRACE_KEY_REQUIRED", "请在 config/langsmith.local.json 的 api_key 中配置密钥。")
-    project = next((value for name in ("LANGSMITH_PROJECT", "LANGCHAIN_PROJECT", "LANGCHAIN_SESSION")
-                    if (value := os.environ.get(name, "").strip())), "")
-    agent = os.environ.get("LANGSMITH_AGENT_ID", "").strip()
-    environment = os.environ.get("LANGSMITH_AGENT_ENVIRONMENT", "").strip()
+        raise IntegrationError("TRACE_KEY_REQUIRED", "请在项目根目录 .env 中填写 LANGSMITH_API_KEY。")
+    project = settings.get("LANGSMITH_PROJECT", "")
+    agent = settings.get("LANGSMITH_AGENT_ID", "")
+    environment = settings.get("LANGSMITH_AGENT_ENVIRONMENT", "")
+    if not (project or agent or environment):
+        project = next((value for name in ("LANGSMITH_PROJECT", "LANGCHAIN_PROJECT", "LANGCHAIN_SESSION")
+                        if (value := os.environ.get(name, "").strip())), "")
+        agent = os.environ.get("LANGSMITH_AGENT_ID", "").strip()
+        environment = os.environ.get("LANGSMITH_AGENT_ENVIRONMENT", "").strip()
     if not (project or agent or environment):
         agent, environment = local.get("agent_id", "").strip(), local.get("environment", "").strip()
     if bool(agent) != bool(environment) or (agent and project):
@@ -48,8 +58,9 @@ def _publisher():
     except LangSmithUserError:
         raise IntegrationError("TRACE_DESTINATION", "请核对 LangSmith 的 Agent 标识符及环境。") from None
     project = (project or "TCM-Fusion") if address is None else None
-    endpoint = os.environ.get("LANGSMITH_ENDPOINT") or local.get("endpoint") or None
-    workspace = os.environ.get("LANGSMITH_WORKSPACE_ID") or local.get("workspace_id") or None
+    endpoint = settings.get("LANGSMITH_ENDPOINT") or os.environ.get("LANGSMITH_ENDPOINT") or local.get("endpoint") or None
+    workspace = (settings.get("LANGSMITH_WORKSPACE_ID") or os.environ.get("LANGSMITH_WORKSPACE_ID")
+                 or local.get("workspace_id") or None)
     client = Client(api_url=endpoint, api_key=key, workspace_id=workspace,
                     auto_batch_tracing=False, tracing_sampling_rate=1,
                     omit_traced_runtime_info=True, timeout_ms=8000)

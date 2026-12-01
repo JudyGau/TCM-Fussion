@@ -3,7 +3,7 @@
 观察一个 TCM_Fusion 样品目录或运行目录。
 .DESCRIPTION
 等待运行工件，跟随正在进行的任务，或上传已完成样品的回放。
-从 config\langsmith.local.json 读取追踪配置。可用 -Preview 本地查看。
+从项目根目录 .env 读取追踪配置。可用 -Preview 本地查看。
 #>
 [CmdletBinding()]
 param(

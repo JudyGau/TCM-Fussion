@@ -12,19 +12,23 @@
 - 统一执行见 tests/README.md。
 """
 import asyncio
+import io
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 import paths
 from TCM_Fusion.lib.runtime.controlled_process import safe_log
 from TCM_Fusion.lib.runtime.runtime_readiness import model_profile_hash,profile_checks,planner_preflight
-from TCM_Fusion.lib.runtime.storage import write_json,read_json,IntegrationError
+from TCM_Fusion.lib.runtime.storage import file_hash,write_json,read_json,IntegrationError
 from TCM_Fusion.lib.application.workflow_entry import execute_workflow
+from TCM_Fusion.lib.workflow.workflow_session import WorkflowSession
 
 
 class ReadinessTests(unittest.TestCase):
@@ -109,6 +113,40 @@ class ReadinessTests(unittest.TestCase):
             self.assertNotIn(secret, json.dumps(checks))
             remote.assert_not_called()
 
+    def test_igm_uses_project_endpoint_model_and_separate_key(self):
+        from 图像分割.lib import igm_segment
+
+        config_path = self.root / 'vlm_config.json'
+        dot_env = self.root / '.env'
+        self.profile(api_key_env='IGM_API_KEY')
+        config = read_json(config_path)
+        config['vlm']['api_key'] = 'FAKE_LEGACY_VLM_KEY'
+        config['igm'] = {'api_key_env': 'IGM_API_KEY', 'max_retries': 1}
+        write_json(config_path, config)
+        igm_public = 'IGM_BASE_URL=https://image.invalid/v3\nIGM_MODEL=image-test\n'
+        dot_env.write_text(igm_public + 'VLM_API_KEY=FAKE_VLM_KEY\nIGM_API_KEY=FAKE_IGM_KEY\n', encoding='utf-8')
+        with patch.object(paths, 'VLM_CONFIG_PATH', config_path), \
+                patch.object(paths, 'PROJECT_ENV_PATH', dot_env), \
+                patch('ls_common.CONFIG_PATH', config_path), \
+                patch.dict(os.environ, {'IGM_API_KEY': 'FAKE_SYSTEM_IGM_KEY'}, clear=True), \
+                patch.object(igm_segment, 'stage'), \
+                patch('urllib.request.urlopen', return_value=io.BytesIO(b'{"data":[{}]}')) as send:
+            checks = profile_checks(('igm',))
+            profile, key, source = igm_segment.load_igm_cfg()
+            result, error = igm_segment.call_igm(profile, key, '', 'fixture', '1024x1024')
+            self.assertTrue(all(row['ok'] for row in checks))
+            self.assertNotIn(key, json.dumps(checks))
+            self.assertEqual(source, '.env:IGM_API_KEY')
+            self.assertEqual((result, error), ({'data': [{}]}, None))
+            request = send.call_args.args[0]
+            self.assertEqual(request.full_url, 'https://image.invalid/v3/images/generations')
+            self.assertEqual(request.get_header('Authorization'), 'Bearer FAKE_IGM_KEY')
+            self.assertEqual(json.loads(request.data)['model'], 'image-test')
+            os.environ.pop('IGM_API_KEY')
+            dot_env.write_text(igm_public + 'VLM_API_KEY=FAKE_VLM_KEY\n', encoding='utf-8')
+            self.assertEqual(igm_segment.load_igm_cfg()[1:], ('', ''))
+            self.assertIn('CREDENTIALS_MISSING', [row['code'] for row in profile_checks(('igm',))])
+
     def test_dotenv_redacts_logs_and_model_fingerprint_excludes_the_key(self):
         self.profile()
         config_path = self.root / 'vlm_config.json'
@@ -117,13 +155,31 @@ class ReadinessTests(unittest.TestCase):
         with patch.object(paths, 'VLM_CONFIG_PATH', config_path), patch.object(paths, 'PROJECT_ENV_PATH', dot_env):
             dot_env.write_text('VLM_MODEL=first\nVLM_API_KEY=FAKE_OLD_KEY\n', encoding='utf-8')
             original = model_profile_hash(config_path)
-            dot_env.write_text('VLM_MODEL=first\nVLM_API_KEY=FAKE_NEW_KEY\n', encoding='utf-8')
+            dot_env.write_text('VLM_MODEL=first\nVLM_API_KEY=FAKE_NEW_KEY\n'
+                               'IGM_API_KEY=FAKE_IMAGE_KEY\nLANGSMITH_API_KEY=FAKE_TRACE_KEY\n', encoding='utf-8')
             self.assertEqual(original, model_profile_hash(config_path))
             with safe_log(log_path, {}) as log:
-                log.write('response mentioned FAKE_NEW_KEY')
-            self.assertEqual(log_path.read_text(encoding='utf-8'), 'response mentioned [REDACTED]')
+                log.write('response mentioned FAKE_NEW_KEY FAKE_IMAGE_KEY FAKE_TRACE_KEY')
+            self.assertEqual(log_path.read_text(encoding='utf-8'), 'response mentioned [REDACTED] [REDACTED] [REDACTED]')
             dot_env.write_text('VLM_MODEL=second\nVLM_API_KEY=FAKE_NEW_KEY\n', encoding='utf-8')
             self.assertNotEqual(original, model_profile_hash(config_path))
+
+    def test_yolo_signature_keeps_taxonomy_file_hash_when_dotenv_sets_vlm_model(self):
+        self.profile()
+        taxonomy = self.root / 'vlm_config.json'
+        dot_env = self.root / '.env'
+        dot_env.write_text('VLM_MODEL=project-model\n', encoding='utf-8')
+        yolo = {'python': sys.executable}
+        for key in ('weights', 'class_map', 'detector_config'):
+            asset = self.root / key
+            asset.write_text(key, encoding='utf-8')
+            yolo[key] = str(asset)
+        with patch.object(paths, 'VLM_CONFIG_PATH', taxonomy), patch.object(paths, 'PROJECT_ENV_PATH', dot_env):
+            runtime = SimpleNamespace(sample_id='S01', simulation=False, images={},
+                                      config_identity=model_profile_hash(taxonomy))
+            session = WorkflowSession(runtime, self.root / 'workflow', {'yolo': yolo})
+        self.assertNotEqual(runtime.config_identity, file_hash(taxonomy))
+        self.assertEqual(session.yolo_signature['taxonomy_config'], file_hash(taxonomy))
 
     def test_offline_cpu_does_not_require_credentials(self):
         self.config['agent']['planner']='heuristic'

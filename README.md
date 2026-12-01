@@ -244,6 +244,18 @@ B(c) = max(0, 基础分 + 佐证加分 − 分离区间反证扣分)
 
 ## 运行一次鉴别
 
+在 PowerShell 7 运行 [Run-Fusion.ps1](Run-Fusion.ps1)，按提示粘贴一张原图的路径，或粘贴同一样品的图像目录。也可以直接传入路径。
+
+```powershell
+.\Run-Fusion.ps1
+.\Run-Fusion.ps1 '.\dataset\白芍4图\B20180126.jpg'
+.\Run-Fusion.ps1 '.\dataset\白芍4图' -Subject S01 -DryRun
+```
+
+如果当前终端是 Windows PowerShell 5.1，可从项目根运行 `pwsh -File .\Run-Fusion.ps1` 启动。
+
+目录有 `input_proof.json` 时按清单选图和排序。没有清单时，脚本按文件名读取目录顶层的 JPG、PNG、TIFF 和 BMP 图像，计算 SHA256 并生成临时清单。单图和多图均创建新 case，终端在结束时打印结果路径。带 `-DryRun` 只准备输入并运行本地预检。Plan A 解释器依次取 `-APython`、`TCM_A_PYTHON` 或项目的 `.venv\vision\Scripts\python.exe`。
+
 ### 1. 准备输入清单
 
 把同一样品的待测图片放在一个目录内。至少选择一张，按预期顺序列出每张图的文件名和 SHA256。路径须在输入目录内，路径和图像内容各自唯一。盲测时使用中性目录及文件名，参考答案保留在独立的结果核对记录中。

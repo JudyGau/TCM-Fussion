@@ -27,7 +27,7 @@ def main(argv=None):
     from TCM_Fusion.lib.vision.detector_yolo import detect, load_settings
 
     assets = {key: ctx[key] for key in ('weights', 'class_map', 'detector_config')}
-    assets['taxonomy_config'] = Path(paths.DETECTION_CONFIG_DIR) / 'vlm_config.json'
+    assets['taxonomy_config'] = Path(paths.VLM_CONFIG_PATH)
     def verify_assets():
         for key, path in assets.items():
             if file_hash(path) != ctx['signature'][key]:

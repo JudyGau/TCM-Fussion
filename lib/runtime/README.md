@@ -4,6 +4,7 @@
 
 | 文件 | 阅读指引 |
 | --- | --- |
+| [api_settings.py](api_settings.py) | 读取项目根目录 `.env`，为 VLM、IGM 和 LangSmith 分别解析连接配置。 |
 | [code_guard.py](code_guard.py) | 持有任务开始时的运行签名，由入口显式检查并可在调查期间定期复查。 |
 | [controlled_process.py](controlled_process.py) | 根据固定命令、预算上下文和日志路径启动阶段子进程。 |
 | [hard_calls.py](hard_calls.py) | 为视觉编码与模型请求提供可终止的子进程执行通道，临时载荷用完即删。 |
@@ -14,7 +15,7 @@
 | [schema.py](schema.py) | 组件内部 JSON Schema 校验。 |
 | [service_errors.py](service_errors.py) | 将阶段和模型异常归为有限诊断码。 |
 | [storage.py](storage.py) | 集成层的基础设施：路径权威、原子 JSON 读写、哈希/摘要与输入快照工具。 |
-| [vlm_settings.py](vlm_settings.py) | 为默认智谱档案读取项目根目录的 `.env`，供文本、视觉与就绪检查共用。 |
+| [vlm_settings.py](vlm_settings.py) | 为默认智谱档案选择 `.env` 字段，供文本和视觉入口使用。 |
 
 对应回归见 [tests/runtime](../../tests/runtime/README.md)。
 

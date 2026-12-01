@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import paths
-from lib.runtime.vlm_settings import project_vlm_env, with_vlm_endpoint
+from lib.runtime.api_settings import model_api_settings, with_model_endpoint
 from TCM_Fusion.lib.runtime.storage import digest, file_hash, read_json
 
 
@@ -21,10 +21,14 @@ def model_profile_hash(path):
     """绑定模型和端点的配置变更，不将 .env 凭据写入签名。"""
     checksum = file_hash(path)
     try:
-        endpoint = with_vlm_endpoint({}, project_vlm_env(path))
+        endpoints = {}
+        for section, settings in model_api_settings(path).items():
+            endpoint = with_model_endpoint({}, settings)
+            if endpoint:
+                endpoints[section + "_endpoint"] = endpoint
     except (OSError, ValueError):
         return digest({"json": checksum, "vlm_env_unreadable": True})
-    return digest({"json": checksum, "vlm_endpoint": endpoint}) if endpoint else checksum
+    return digest({"json": checksum, **endpoints}) if endpoints else checksum
 
 
 def profile_checks(sections=('vlm',)):
@@ -45,7 +49,7 @@ def profile_checks(sections=('vlm',)):
     except (OSError,ValueError):
         return [row('模型配置解析',False,'CONFIG_INVALID','配置必须是有效UTF-8 JSON对象')]
     try:
-        project_env = project_vlm_env(path) if 'vlm' in sections else {}
+        project_models = model_api_settings(path)
     except (OSError, ValueError):
         return [row('项目环境配置',False,'CONFIG_ENV_INVALID','无法读取项目根目录 .env，请检查文件权限和 UTF-8 编码')]
     checks=[]
@@ -54,22 +58,23 @@ def profile_checks(sections=('vlm',)):
         if not isinstance(values,dict):
             checks.append(row(section+'配置段',False,'CONFIG_INVALID','缺少所需模型配置段'))
             continue
-        if section == 'vlm':
-            values = with_vlm_endpoint(values, project_env)
-        project_key = project_env.get('api_key') if section == 'vlm' else ''
+        project_env = project_models.get(section, {})
+        values = with_model_endpoint(values, project_env)
+        project_key = project_env.get('api_key')
         endpoint=values.get('base_url');model=values.get('model')
         try:
             parsed=urlsplit(endpoint) if isinstance(endpoint,str) else None
             endpoint_ok=bool(parsed and parsed.scheme in {'http','https'} and parsed.hostname
                              and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment)
         except ValueError:endpoint_ok=False
-        endpoint_field = '.env 的 VLM_BASE_URL 或 JSON 的 base_url' if section == 'vlm' else 'base_url'
-        model_field = '.env 的 VLM_MODEL 或 JSON 的 model' if section == 'vlm' else 'model'
+        prefix = section.upper()
+        endpoint_field = f'.env 的 {prefix}_BASE_URL 或 JSON 的 base_url'
+        model_field = f'.env 的 {prefix}_MODEL 或 JSON 的 model'
         checks.append(row(section+'服务地址',endpoint_ok,'CONFIG_ENDPOINT_INVALID',
                           f'{endpoint_field} 须填不含凭据的兼容服务根地址'))
         checks.append(row(section+'模型名称',isinstance(model,str) and bool(model.strip()),
                           'CONFIG_MODEL_MISSING',f'{model_field} 须填账号实际开通的模型名称'))
-        literal=values.get('api_key','');env_name=values.get('api_key_env')
+        literal=values.get('api_key','');env_name=values.get('api_key_env', 'IGM_API_KEY' if section == 'igm' else None)
         if not isinstance(literal,str) or (env_name is not None and (not isinstance(env_name,str) or not env_name.strip())):
             checks.append(row(section+'凭据字段',False,'CONFIG_INVALID','api_key/api_key_env须为字符串'))
             continue
@@ -79,8 +84,7 @@ def profile_checks(sections=('vlm',)):
         checks.append(row(section+'凭据一致性',not conflict,'CREDENTIAL_AMBIGUOUS',
                           '原规划与检测客户端优先级不同；不要同时配置不同的文件密钥和环境密钥'))
         # 不跨厂商静默借用VLM密钥；同账号确需共用时显式指定同一环境变量即可。
-        credential_help = ('请填写项目根目录 .env 的 VLM_API_KEY，或设置 api_key_env 指定的环境变量'
-                           if section == 'vlm' else '请设置 api_key_env 指定的环境变量')
+        credential_help = f'请填写项目根目录 .env 的 {prefix}_API_KEY，或设置 api_key_env 指定的环境变量'
         checks.append(row(section+'凭据已提供',bool(project_key or literal or env_value),
                           'CREDENTIALS_MISSING',credential_help))
     return checks

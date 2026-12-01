@@ -97,10 +97,11 @@ def resolve_key(cfg, *, project_env=None):
 
 def resolve_vlm(cfg):
     """为使用默认档案的视觉入口同时解析端点和凭据。"""
-    from lib.runtime.vlm_settings import project_vlm_env, with_vlm_endpoint
+    from lib.runtime.api_settings import with_model_endpoint
+    from lib.runtime.vlm_settings import project_vlm_env
 
     settings = project_vlm_env(CONFIG_PATH)
-    return with_vlm_endpoint(cfg["vlm"], settings), resolve_key(cfg, project_env=settings)
+    return with_model_endpoint(cfg["vlm"], settings), resolve_key(cfg, project_env=settings)
 
 
 def zh_to_feature_id(cfg):

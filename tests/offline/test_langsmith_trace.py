@@ -72,6 +72,7 @@ class TraceTests(unittest.TestCase):
         temporary = TemporaryDirectory(dir=directory)
         self.addCleanup(temporary.cleanup)
         self.case = Path(temporary.name)
+        self.enterContext(patch.object(paths, "PROJECT_ENV_PATH", self.case / ".env"))
         self.job_id = "fusion_" + "b" * 32
         self.run = self.case / "runs" / self.job_id
         self.start = 1_700_000_000
@@ -565,7 +566,7 @@ class TraceTests(unittest.TestCase):
         with (patch.dict(os.environ, {"LANGSMITH_API_KEY": ""}, clear=False),
               patch.object(cli, "optional_json", return_value={}),
               patch("langsmith.Client", side_effect=AssertionError("unexpected client"))):
-            with self.assertRaisesRegex(RuntimeError, "config/langsmith.local.json"):
+            with self.assertRaisesRegex(RuntimeError, "LANGSMITH_API_KEY"):
                 cli._publisher()
 
     def test_upload_uses_local_api_key_with_explicit_environment_override(self):
@@ -591,6 +592,26 @@ class TraceTests(unittest.TestCase):
             publisher = cli._publisher()
             self.assertEqual(publisher.project_name, "selected-project")
             self.assertIsNone(publisher.address)
+
+    def test_dotenv_supplies_trace_credentials_and_destination(self):
+        (self.case / ".env").write_text(
+            "LANGSMITH_API_KEY=FAKE_DOTENV_TRACE_KEY\n"
+            "LANGSMITH_ENDPOINT=https://trace-fixture.invalid\n"
+            "LANGSMITH_WORKSPACE_ID=fixture-workspace\n"
+            "LANGSMITH_AGENT_ID=fixture-agent\n"
+            "LANGSMITH_AGENT_ENVIRONMENT=local\n",
+            encoding="utf-8",
+        )
+        with (patch.dict(os.environ, {"LANGSMITH_API_KEY": "FAKE_PROCESS_TRACE_KEY",
+                                       "LANGSMITH_PROJECT": "process-project"}, clear=True),
+              patch.object(cli, "optional_json", return_value={"api_key": "FAKE_JSON_TRACE_KEY"}),
+              patch("langsmith.Client") as client):
+            publisher = cli._publisher()
+            self.assertEqual(client.call_args.kwargs["api_key"], "FAKE_DOTENV_TRACE_KEY")
+            self.assertEqual(client.call_args.kwargs["api_url"], "https://trace-fixture.invalid")
+            self.assertEqual(client.call_args.kwargs["workspace_id"], "fixture-workspace")
+            self.assertEqual(publisher.address["id"], "fixture-agent")
+            self.assertIsNone(publisher.project_name)
 
     def test_locked_sdk_serializes_both_web_destinations(self):
         from langsmith import Client, agent_address

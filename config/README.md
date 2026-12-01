@@ -14,7 +14,7 @@ Plan A 用 `a.checkpoint_dir` 和 `a.model_runs` 固定三份 512 px ResNet50 �
 
 ## LangSmith 本机配置
 
-`langsmith.local.json` 集中保存 `api_key`、`endpoint`、`agent_id`、`environment` 和可选的 `workspace_id`。观察命令直接读取本机配置，显式环境变量可覆盖对应字段。本机 JSON 由 Git 忽略。[接入步骤](../融合链路文档/LangSmith追踪接入.md)
+观察命令优先读取项目根目录 `.env` 中的 `LANGSMITH_*` 字段。旧版 `config/langsmith.local.json` 可作回退。 [配置模板](../.env.example) · [接入步骤](../融合链路文档/LangSmith追踪接入.md)
 
 ## 形态视窗
 
