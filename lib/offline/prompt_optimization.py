@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import json
-import os
 import uuid
 from pathlib import Path
 
@@ -38,8 +37,10 @@ def save(kind, value):
 
 def chat_model():
     from langchain_openai import ChatOpenAI
-    cfg = read_json(Path(paths.DETECTION_CONFIG_DIR)/"vlm_config.json")["vlm"]
-    key = cfg.get("api_key") or os.environ.get(cfg.get("api_key_env", "VLM_API_KEY"))
+    from lib.runtime.vlm_settings import load_vlm_profile
+
+    cfg, key = load_vlm_profile(Path(paths.DETECTION_CONFIG_DIR)/"vlm_config.json",
+                                default_key_env="VLM_API_KEY")
     if not key:
         raise IntegrationError("CONFIG_MISSING", "缺LangMem离线优化模型凭据")
     return ChatOpenAI(model=cfg["model"], base_url=cfg["base_url"], api_key=key,

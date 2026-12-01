@@ -1,5 +1,5 @@
 {
-  "comment": "两阶段标注管线配置。vlm.api_key 可留空，优先读环境变量 VLM_API_KEY；base_url 需为 OpenAI 兼容 /chat/completions 接口。本文件为模板，请复制为 vlm_config.json 并填入密钥（或使用环境变量）。",
+  "comment": "两阶段标注管线配置。复制本文件为 vlm_config.json。Agent 和目标检测的 VLM 地址、模型、密钥优先读取项目根目录 .env，请参照根目录 .env.example。此处的 vlm.base_url 和 vlm.model 可作旧配置回退，vlm.api_key 可留空。",
   "vlm": {
     "base_url": "https://open.bigmodel.cn/api/paas/v4",
     "model": "glm-5.3-flash",

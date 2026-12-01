@@ -27,6 +27,7 @@ from TCM_Fusion.lib.decision.rule_scoring import decide
 
 from TCM_Fusion.lib.tools.tool_registry import ToolRegistry
 from TCM_Fusion.lib.decision.candidate_policy import candidates as a_candidates, criteria_diff, validate_candidates
+from TCM_Fusion.lib.runtime.runtime_readiness import model_profile_hash
 from TCM_Fusion.lib.runtime.storage import (
     IntegrationError, digest, file_hash, finite_number, project_path, read_json, reuse_read,
 )
@@ -396,7 +397,7 @@ def from_b_artifacts(b, agent_config, *, sample_id, a=None, aliases=None):
         if any(file_hash(p) not in bound for p in images):
             raise IntegrationError("AGENT_SAMPLE_UNBOUND", "新增图像不属于原B来源集合")
     runtime = EvidenceRuntime(records, images, sample_id=sample_id, baseline=b["verdict"], a=a, candidate_policy=agent_config.get("candidate_policy"),
-                           aliases=aliases, config_identity=digest({"vlm": file_hash(
+                           aliases=aliases, config_identity=digest({"vlm": model_profile_hash(
                                Path(paths.DETECTION_CONFIG_DIR)/"vlm_config.json")}))
     runtime.artifact_roots = [root]
     return runtime

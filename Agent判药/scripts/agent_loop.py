@@ -16,7 +16,7 @@
     cell_wall_visible 守卫胞内判读（详见 VLMClient.scene_check）；
   - VLM 不可用/调用失败 → 静默降级为 rule_only，报告标记 degraded。
 
-VLM 配置复用上游 标注体系/detection/vlm_config.json（只读），OpenAI 兼容接口。
+VLM 配置复用目标检测的 JSON 档案及项目根目录 .env，使用 OpenAI 兼容接口。
 """
 import base64
 import json
@@ -51,14 +51,11 @@ class VLMClient:
     """glm 系列 OpenAI 兼容客户端（最小实现：图像 + 文本 → JSON）。"""
 
     def __init__(self, config_path, timeout_s=60):
-        cfg = json.loads(Path(config_path).read_text(encoding="utf-8"))
-        vlm = cfg.get("vlm", cfg)
+        from lib.runtime.vlm_settings import load_vlm_profile
+
+        vlm, self.api_key = load_vlm_profile(config_path)
         self.base_url = vlm["base_url"].rstrip("/")
         self.model = vlm.get("model", "glm-4.6v")
-        self.api_key = vlm.get("api_key") or ""
-        if not self.api_key and vlm.get("api_key_env"):
-            import os
-            self.api_key = os.environ.get(vlm["api_key_env"], "")
         self.temperature = float(vlm.get("temperature", 0.1))
         self.max_tokens = int(vlm.get("max_tokens", 512))
         # 超时以配置为准（vlm_config.json 的 vlm.timeout_s，本仓库为 180s）；缺项才用入参默认。

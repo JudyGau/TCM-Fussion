@@ -13,13 +13,14 @@
 """
 from pathlib import Path
 import paths
-from TCM_Fusion.lib.runtime.storage import IntegrationError, digest, file_hash, read_json
+from TCM_Fusion.lib.runtime.runtime_readiness import model_profile_hash
+from TCM_Fusion.lib.runtime.storage import IntegrationError, digest, read_json
 from TCM_Fusion.lib.agent.prompt_defaults import DEFAULT_INSTRUCTION, GUARD
 
 
 def profile():
     path = Path(paths.DETECTION_CONFIG_DIR)/"vlm_config.json"
-    return file_hash(path) if path.is_file() else "unconfigured"
+    return model_profile_hash(path) if path.is_file() else "unconfigured"
 
 
 def check_candidate(candidate):

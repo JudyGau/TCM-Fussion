@@ -15,7 +15,6 @@ import json
 import re
 import sys
 import urllib.request
-from pathlib import Path
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -34,14 +33,11 @@ class AdjudicatorClient:
     """
 
     def __init__(self, config_path, model=None, timeout_s=60):
-        cfg = json.loads(Path(config_path).read_text(encoding="utf-8"))
-        vlm = cfg.get("vlm", cfg)
+        from lib.runtime.vlm_settings import load_vlm_profile
+
+        vlm, self.api_key = load_vlm_profile(config_path)
         self.base_url = vlm["base_url"].rstrip("/")
         self.model = model or vlm.get("model", "glm-4.6v")
-        self.api_key = vlm.get("api_key") or ""
-        if not self.api_key and vlm.get("api_key_env"):
-            import os
-            self.api_key = os.environ.get(vlm["api_key_env"], "")
         self.temperature = float(vlm.get("temperature", 0.1))
         self.max_tokens = int(vlm.get("max_tokens", 512))
         # 默认采用配置里的 timeout_s（若 time 参数未显式指定）

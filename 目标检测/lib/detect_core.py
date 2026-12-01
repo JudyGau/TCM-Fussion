@@ -58,7 +58,7 @@ def lookup_px_per_um(image_path, img=None, full=False):
     if img is None:
         img = imread_cn(image_path)
     info = scalebar_duo.measure_img_px_per_um(img, os.path.basename(str(image_path)),
-                                              load_config(), px_fam=family_bar_px(image_path),
+                                              px_fam=family_bar_px(image_path),
                                               px_ok_set=confirmed_bar_px())
     if full:
         return info

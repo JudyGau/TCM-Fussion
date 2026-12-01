@@ -14,6 +14,7 @@
 | [schema.py](schema.py) | 组件内部 JSON Schema 校验。 |
 | [service_errors.py](service_errors.py) | 将阶段和模型异常归为有限诊断码。 |
 | [storage.py](storage.py) | 集成层的基础设施：路径权威、原子 JSON 读写、哈希/摘要与输入快照工具。 |
+| [vlm_settings.py](vlm_settings.py) | 为默认智谱档案读取项目根目录的 `.env`，供文本、视觉与就绪检查共用。 |
 
 对应回归见 [tests/runtime](../../tests/runtime/README.md)。
 

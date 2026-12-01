@@ -3,7 +3,7 @@
 detect_sample.py — 检测管线（样品级重构版）：同一样品的多幅显微图像 → 目标子图 + 比例尺
 输入: 同一样品（同一批粉末）的多幅显微图像（--dir 整目录 / --images 逗号列表）
 流程: 每幅图 → 检测引擎（`--engine vlm|yolo`，默认 vlm）：
-      · vlm  —— **整图 VLM 检测 1 次**（模型与思考强度见 `config/vlm_config.json`）；
+      · vlm  —— **整图 VLM 检测 1 次**（连接配置见项目根 `.env`，思考强度见 `config/vlm_config.json`）；
                 **空检分块兜底已于 2026-09-30 关闭**
                 （detect_core.detect_adaptive：整图空就是空，不再追加 2×2 放大重检）
       · yolo —— P1 训练的专用域检测器（`lib/detector_yolo.py`），类别顺序取自
@@ -59,7 +59,7 @@ from detect_core import (DET_LOOSE_MARGIN_RATIO, FEATURE_ID, detect_adaptive,  #
 import detector_yolo  # noqa: E402 P2 推理适配器（YOLO 权重 → 与 VLM 同形的 dets）
 from geom import loose_box  # noqa: E402 松框裁剪原语（全流程约定，与 UI 链同一份）
 from ls_common import (DATASET, DET_RESULTS, IMAGE_SUBDIRS, PROJECT_ROOT,  # noqa: E402
-                       imread_cn, load_config, resolve_key)
+                       imread_cn, load_config, resolve_vlm)
 from prompts import (CLASSIFY_VERSION, ENTITY_LABEL, PRIOR_KEYWORDS, PROMPT_S1,  # noqa: E402
                      PROMPT_VERSION, PROMPT_VERSION_S1)
 import textvis  # noqa: E402 中文文字渲染（cv2.putText 不支持中文）
@@ -491,9 +491,9 @@ def load_config_checked(need_key=True):
     cfg = load_config()
     if not need_key:
         return cfg, ""
-    api_key = resolve_key(cfg)
+    cfg["vlm"], api_key = resolve_vlm(cfg)
     if not api_key:
-        sys.exit("[FAIL] 未配置 VLM API key（VLM_API_KEY 环境变量或 vlm_config.json）")
+        sys.exit("[FAIL] 未配置 VLM_API_KEY，请检查项目根目录 .env")
     return cfg, api_key
 
 

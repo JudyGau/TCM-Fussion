@@ -39,7 +39,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="单crop类别复核")
     parser.add_argument('--context', required=True)
     ctx = read_json(parser.parse_args(argv).context)
-    from ls_common import imread_cn, load_config, resolve_key
+    from ls_common import imread_cn, load_config, resolve_vlm
     from classify_crop import classify_crop
     crop = imread_cn(ctx['crop_png'])
     if crop is None:
@@ -53,8 +53,7 @@ def main(argv=None):
     from PIL import Image
     with Image.open(ctx['source']) as handle:
         width, height = handle.size
-    config = load_config()
-    key = resolve_key(config)
+    vlm, key = resolve_vlm(load_config())
     brief = ctx.get('visual_brief')
     if ctx.get('tool') == 'inspect_crop':
         from vlm_api import call_vlm, encode_jpeg_b64, parse_vlm_json
@@ -62,7 +61,7 @@ def main(argv=None):
         prompt = '观察这张显微裁图。描述目标区内能辨认的结构及其位置。只返回JSON。'
         prompt += prompt_suffix(brief, open_observation=True)
         b64, _ = encode_jpeg_b64(crop, max_side=1024)
-        answer, error = call_vlm({**config['vlm'], 'max_retries': 1}, key, b64, prompt)
+        answer, error = call_vlm({**vlm, 'max_retries': 1}, key, b64, prompt)
         if error or answer is None:
             raise IntegrationError('CROP_OBSERVATION_FAILED', 'GLM 裁图观察请求失败')
         try:
@@ -79,10 +78,10 @@ def main(argv=None):
         hints = str(ctx.get('feature_hint') or '').strip()
         if hints:
             context = (context + "\n" + hints).strip()
-        value = classify_crop(crop, config['vlm'], key, ctx=context, **({'visual_brief': brief} if brief else {}))
+        value = classify_crop(crop, vlm, key, ctx=context, **({'visual_brief': brief} if brief else {}))
     else:
         from TCM_Fusion.lib.vision.identity_review import finish_review, prepare_review
-        value = classify_crop(crop, config['vlm'], key, **({'visual_brief': brief} if brief else {}),
+        value = classify_crop(crop, vlm, key, **({'visual_brief': brief} if brief else {}),
                               review_input=lambda native, baseline: prepare_review(native, baseline, review, context))
     if not isinstance(value, dict):
         raise IntegrationError('CLASSIFY_OUTPUT_INVALID', '分类返回不是结构化对象')

@@ -47,7 +47,7 @@ def main(argv=None):
     if targeted:
         from detect_core import detect_once
         from prompts import CLASSIFY_HINTS
-        from ls_common import load_config, resolve_key
+        from ls_common import load_config, resolve_vlm
         x1, y1, x2, y2 = map(int, ctx['roi'])
         from TCM_Fusion.lib.vision.image_tiling import local_roi
         if not local_roi((x1, y1, x2, y2), w, h):
@@ -76,8 +76,8 @@ def main(argv=None):
         if brief:
             from TCM_Fusion.lib.vision.visual_observation import prompt_suffix, receipt, record
             prompt += prompt_suffix(brief)
-        cfg = load_config()
-        response, error = detect_once(img, cfg['vlm'], resolve_key(cfg), prompt, {label},
+        vlm, key = resolve_vlm(load_config())
+        response, error = detect_once(img, vlm, key, prompt, {label},
                                       region=[rx1, ry1, rx2, ry2], max_side=1024, upscale=True)
         if error:
             raise IntegrationError('DETECTION_FAILED', 'GLM 定向定位请求失败')

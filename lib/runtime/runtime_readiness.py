@@ -13,11 +13,23 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import paths
-from TCM_Fusion.lib.runtime.storage import read_json
+from lib.runtime.vlm_settings import project_vlm_env, with_vlm_endpoint
+from TCM_Fusion.lib.runtime.storage import digest, file_hash, read_json
+
+
+def model_profile_hash(path):
+    """绑定模型和端点的配置变更，不将 .env 凭据写入签名。"""
+    checksum = file_hash(path)
+    try:
+        endpoint = with_vlm_endpoint({}, project_vlm_env(path))
+    except (OSError, ValueError):
+        return digest({"json": checksum, "vlm_env_unreadable": True})
+    return digest({"json": checksum, "vlm_endpoint": endpoint}) if endpoint else checksum
 
 
 def profile_checks(sections=('vlm',)):
     """仅返回固定诊断文字，不返回密钥、原始JSON或服务响应。"""
+    sections = tuple(dict.fromkeys(sections))
     path=Path(paths.DETECTION_CONFIG_DIR)/'vlm_config.json'
     def row(name,ok,code,detail):
         return {'name':name,'ok':bool(ok),'code':'OK' if ok else code,'detail':detail}
@@ -32,34 +44,45 @@ def profile_checks(sections=('vlm',)):
         if not isinstance(cfg,dict):raise ValueError()
     except (OSError,ValueError):
         return [row('模型配置解析',False,'CONFIG_INVALID','配置必须是有效UTF-8 JSON对象')]
+    try:
+        project_env = project_vlm_env(path) if 'vlm' in sections else {}
+    except (OSError, ValueError):
+        return [row('项目环境配置',False,'CONFIG_ENV_INVALID','无法读取项目根目录 .env，请检查文件权限和 UTF-8 编码')]
     checks=[]
-    for section in dict.fromkeys(sections):
+    for section in sections:
         values=cfg.get(section)
         if not isinstance(values,dict):
             checks.append(row(section+'配置段',False,'CONFIG_INVALID','缺少所需模型配置段'))
             continue
+        if section == 'vlm':
+            values = with_vlm_endpoint(values, project_env)
+        project_key = project_env.get('api_key') if section == 'vlm' else ''
         endpoint=values.get('base_url');model=values.get('model')
         try:
             parsed=urlsplit(endpoint) if isinstance(endpoint,str) else None
             endpoint_ok=bool(parsed and parsed.scheme in {'http','https'} and parsed.hostname
                              and not parsed.username and not parsed.password and not parsed.query and not parsed.fragment)
         except ValueError:endpoint_ok=False
+        endpoint_field = '.env 的 VLM_BASE_URL 或 JSON 的 base_url' if section == 'vlm' else 'base_url'
+        model_field = '.env 的 VLM_MODEL 或 JSON 的 model' if section == 'vlm' else 'model'
         checks.append(row(section+'服务地址',endpoint_ok,'CONFIG_ENDPOINT_INVALID',
-                          'base_url须为兼容服务根地址，不在URL中携带凭据；此检查不证明服务可达'))
+                          f'{endpoint_field} 须填不含凭据的兼容服务根地址'))
         checks.append(row(section+'模型名称',isinstance(model,str) and bool(model.strip()),
-                          'CONFIG_MODEL_MISSING','model须由账号实际开通的模型名称填写'))
+                          'CONFIG_MODEL_MISSING',f'{model_field} 须填账号实际开通的模型名称'))
         literal=values.get('api_key','');env_name=values.get('api_key_env')
         if not isinstance(literal,str) or (env_name is not None and (not isinstance(env_name,str) or not env_name.strip())):
             checks.append(row(section+'凭据字段',False,'CONFIG_INVALID','api_key/api_key_env须为字符串'))
             continue
         env_value=os.environ.get(env_name,'').strip() if env_name else ''
         literal=literal.strip()
-        conflict=bool(literal and env_value and literal!=env_value)
+        conflict=bool(not project_key and literal and env_value and literal!=env_value)
         checks.append(row(section+'凭据一致性',not conflict,'CREDENTIAL_AMBIGUOUS',
                           '原规划与检测客户端优先级不同；不要同时配置不同的文件密钥和环境密钥'))
         # 不跨厂商静默借用VLM密钥；同账号确需共用时显式指定同一环境变量即可。
-        checks.append(row(section+'凭据已提供',bool(literal or env_value),'CREDENTIALS_MISSING',
-                          '请在实际启动进程中设置api_key_env指定的变量；不要把密钥写进报告'))
+        credential_help = ('请填写项目根目录 .env 的 VLM_API_KEY，或设置 api_key_env 指定的环境变量'
+                           if section == 'vlm' else '请设置 api_key_env 指定的环境变量')
+        checks.append(row(section+'凭据已提供',bool(project_key or literal or env_value),
+                          'CREDENTIALS_MISSING',credential_help))
     return checks
 
 

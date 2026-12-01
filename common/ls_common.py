@@ -3,7 +3,7 @@
 
 从 paths.py 取得路径，在有历史侧车时读取双读一致的比例尺旁证。图像读取使用字节缓冲区，兼容 Windows 中文路径。
 
-主要定义：load_config、imread_cn、resolve_key、zh_to_feature_id、is_trusted_status、family_bar_px 和 confirmed_bar_px。
+主要定义：load_config、imread_cn、resolve_vlm、resolve_key、zh_to_feature_id、is_trusted_status、family_bar_px 和 confirmed_bar_px。
 关联：检测与分类 worker、IGM 和 scalebar_duo 消费这些接口。
 """
 import json
@@ -29,7 +29,7 @@ DET_RESULTS = _paths.DET_RESULTS
 
 # 读取历史标定侧车时仍需解析其记录的原始路径。
 _LEGACY_DATASET = os.path.dirname(_paths.PROJECT_ROOT)
-CONFIG_PATH = os.path.join(DET_CONFIG, "vlm_config.json")
+CONFIG_PATH = _paths.VLM_CONFIG_PATH
 PRELABEL_DIR = os.path.join(DET_RESULTS, "prelabels")
 
 STATUS_OK = "OK"
@@ -84,13 +84,23 @@ def imread_cn(path):
         return None
 
 
-def resolve_key(cfg):
-    """api_key：配置文件优先级低于环境变量。"""
+def resolve_key(cfg, *, project_env=None):
+    """视觉凭据优先读取项目 .env，保留原环境变量与 JSON 回退。"""
     vlm = cfg["vlm"]
+    if project_env and project_env.get("api_key"):
+        return project_env["api_key"]
     key = os.environ.get(vlm.get("api_key_env", "VLM_API_KEY"), "").strip()
     if key:
         return key
     return vlm.get("api_key", "").strip()
+
+
+def resolve_vlm(cfg):
+    """为使用默认档案的视觉入口同时解析端点和凭据。"""
+    from lib.runtime.vlm_settings import project_vlm_env, with_vlm_endpoint
+
+    settings = project_vlm_env(CONFIG_PATH)
+    return with_vlm_endpoint(cfg["vlm"], settings), resolve_key(cfg, project_env=settings)
 
 
 def zh_to_feature_id(cfg):

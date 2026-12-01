@@ -14,6 +14,7 @@ from pathlib import Path
 import contracts
 from TCM_Fusion.lib.evidence.provisional_evidence import ADMITTED, TIER
 import paths
+from TCM_Fusion.lib.runtime.runtime_readiness import model_profile_hash
 from TCM_Fusion.lib.workflow.evidence_runtime import EvidenceRuntime
 from TCM_Fusion.lib.workflow.workflow_session import WorkflowSession, TOOLS
 from TCM_Fusion.lib.tools.tool_registry import ToolSpec, object_schema, validate_arguments
@@ -40,7 +41,7 @@ class WorkflowRuntime(EvidenceRuntime):
         self._review_decisions={}
         self._admission_decisions={}
         config_file=Path(paths.DETECTION_CONFIG_DIR)/'vlm_config.json'
-        identity=file_hash(config_file) if config_file.exists() else 'unconfigured'
+        identity=model_profile_hash(config_file) if config_file.exists() else 'unconfigured'
         default_k = 8 if (a or {}).get('ensemble_method') == 'mean_softmax' else 3
         super().__init__([],images,sample_id=sample_id,a=a,aliases=aliases,simulation=simulation,
                          config_identity=identity,candidate_policy=workflow_config.get('candidate_policy',{'top_k':default_k}))

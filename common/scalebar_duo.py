@@ -22,7 +22,7 @@ import paths                                          # 路径唯一权威（项
 OUT = os.path.join(paths.DET_RESULTS, "scalebar_duo")
 
 from ls_common import (STATUS_OK, STATUS_OK_CONSENSUS, TRUSTED_STATUSES,  # noqa: E402
-                       imread_cn, load_config, resolve_key)
+                       imread_cn, load_config, resolve_key, resolve_vlm)
 import vlm_api                                               # call_vlm / encode_jpeg_b64 / parse_vlm_json
 
 B_PROMPT = """你是中药显微图像标注助手。这张图右下角或图内某处烧录了比例尺（一条**线段** + 旁边文字如"长度：20.00um"）。
@@ -550,13 +550,12 @@ def measure_img_px_per_um(img, name, cfg=None, px_fam=None, px_ok_set=None):
     px_fam 是同目录族像素先验，px_ok_set 是已有精确 OK 读数形成的旁证集合。
     这两项由调用方提供。可信状态使用 ls_common.TRUSTED_STATUSES 判定。
     """
-    cfg = cfg or load_config()
     if img is None:
         return {"px_per_um": None, "bar_px_cv": 0, "bar_px_vlm": None, "bar_um": None,
                 "source": SOURCE, "status": "n/a", "note": "图像读取失败"}
-    api_key = resolve_key(cfg)
+    vlm, api_key = (cfg["vlm"], resolve_key(cfg)) if cfg else resolve_vlm(load_config())
     A = engine_a(img)                                   # 本地：文字优先定 μm + 端帽定长
-    B = engine_b(img, cfg["vlm"], api_key, VLM_MAX_SIDE)
+    B = engine_b(img, vlm, api_key, VLM_MAX_SIDE)
     if "error" in B:                                    # VLM 失败 → 仅 A（本地OCR）兜底
         B = {"bar_px": 0, "bar_um": None, "color": "", "confidence": ""}
     row = cross_validate(name, "", A, B, 0.10, px_fam=px_fam, img_w=img.shape[1],
@@ -597,9 +596,7 @@ def main():
         ap.error("--images 必填：逗号分隔的待测图路径（原默认取 archive/demo_output/input/ 已移除）")
     names = [f"img{i+1}" for i in range(len(targets))]
 
-    cfg = load_config()
-    cfg_vlm = cfg["vlm"]
-    api_key = resolve_key(cfg)
+    cfg_vlm, api_key = resolve_vlm(load_config())
 
     rows = []
     print(f"{'img':6}{'A_px':>6}{'A_um':>6}{'A_col':>6}{'B_px':>6}{'B_um':>6}{'B_col':>6}"

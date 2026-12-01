@@ -1,6 +1,8 @@
 # Label Studio 两阶段标注操作手册（P0 试点）
 
-> 本页保留原工程的标注与数据整理流程。下文的 Label Studio、预标注、数据集构建和训练命令在 `D:\TCM-Microscopic-Image-Recognition-main\目标检测` 使用。独立版的检测、分类和标定由融合工作流调用，运行从 [独立部署](../独立部署.md) 开始。
+TCM_Fusion 的独立检测入口使用项目根目录的 `.env`。整图 VLM 检测、裁图 VLM 分类和比例尺的 VLM 引擎共用其中的 `VLM_BASE_URL`、`VLM_MODEL` 和 `VLM_API_KEY`。新部署时复制根目录的 `.env.example` 为 `.env`，再填写密钥。 [独立检测入口](cli/detect_sample.py) · [配置模板](../.env.example) · [独立部署](../独立部署.md)
+
+> 本页下文保留原工程的标注与数据整理流程。Label Studio、预标注、数据集构建和训练命令在 `D:\TCM-Microscopic-Image-Recognition-main\目标检测` 使用。
 
 > 流程：**阶段一 AI 预标注**（多模态大模型 API 批量出紧框）→ **阶段二 人工审核**（Label Studio 内采信/修正 AI 框）→ **自检**（10% 盲标算 Kappa）→ **导出**（YOLO 紧框 + μm 属性表）。
 > 全部脚本在 `目标检测/`（**可执行入口在其 `cli/`——其中 `annot/` 专收 ↔Label Studio 回路（导入/同步/判据回填/盲标自检），具名库在其 `lib/`，配置在其 `config/`，回归测试在其 `tests/`**），运行统一用项目根 `.venv\Scripts\python.exe`。下面命令一律先 `cd` 到 `目标检测/`。

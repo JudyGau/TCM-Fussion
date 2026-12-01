@@ -21,7 +21,8 @@ import unittest
 from unittest.mock import patch
 
 import paths
-from TCM_Fusion.lib.runtime.runtime_readiness import profile_checks,planner_preflight
+from TCM_Fusion.lib.runtime.controlled_process import safe_log
+from TCM_Fusion.lib.runtime.runtime_readiness import model_profile_hash,profile_checks,planner_preflight
 from TCM_Fusion.lib.runtime.storage import write_json,read_json,IntegrationError
 from TCM_Fusion.lib.application.workflow_entry import execute_workflow
 
@@ -69,6 +70,60 @@ class ReadinessTests(unittest.TestCase):
         codes=[r['code'] for r in checks]
         self.assertIn('CREDENTIAL_AMBIGUOUS',codes);self.assertIn('CONFIG_ENDPOINT_INVALID',codes)
         self.assertNotIn('DIFFERENT_FAKE_KEY',json.dumps(checks))
+
+    def test_project_dotenv_drives_text_and_vision_but_not_igm_or_other_profiles(self):
+        from adjudicator import AdjudicatorClient
+        from ls_common import load_config, resolve_vlm
+        from 目标检测.cli.detect_sample import load_config_checked
+
+        config_path = self.root / 'vlm_config.json'
+        dot_env = self.root / '.env'
+        secret = 'PROJECT_TEST_KEY'
+        endpoint = 'https://project.invalid/v1'
+        dot_env.write_text(f'VLM_BASE_URL={endpoint}\nVLM_MODEL="project-model"\nVLM_API_KEY={secret}\n',
+                           encoding='utf-8-sig')
+        self.profile(api_key='LEGACY_TEST_KEY', api_key_env='VLM_API_KEY')
+        config = read_json(config_path)
+        config['igm'].update(api_key='', api_key_env='IGM_API_KEY')
+        write_json(config_path, config)
+        custom_path = self.root / 'explicit.json'
+        write_json(custom_path, config)
+
+        with patch.object(paths, 'VLM_CONFIG_PATH', config_path), \
+                patch.object(paths, 'PROJECT_ENV_PATH', dot_env), \
+                patch('ls_common.CONFIG_PATH', config_path), \
+                patch.dict(os.environ, {'VLM_API_KEY': 'WINDOWS_TEST_KEY'}, clear=True), \
+                patch('urllib.request.urlopen') as remote:
+            checks = profile_checks(('vlm', 'igm'))
+            text = AdjudicatorClient(config_path)
+            vision, vision_key = resolve_vlm(load_config())
+            detection, detection_key = load_config_checked()
+            custom = AdjudicatorClient(custom_path)
+            self.assertEqual((text.base_url, text.model, text.api_key), (endpoint, 'project-model', secret))
+            self.assertEqual((vision['base_url'], vision['model'], vision_key), (endpoint, 'project-model', secret))
+            self.assertEqual((detection['vlm']['base_url'], detection['vlm']['model'], detection_key),
+                             (endpoint, 'project-model', secret))
+            self.assertEqual((custom.model, custom.api_key), ('unit-test', 'LEGACY_TEST_KEY'))
+            self.assertEqual(load_config()['igm']['api_key'], '')
+            self.assertEqual([row['name'] for row in checks if not row['ok']], ['igm凭据已提供'])
+            self.assertNotIn(secret, json.dumps(checks))
+            remote.assert_not_called()
+
+    def test_dotenv_redacts_logs_and_model_fingerprint_excludes_the_key(self):
+        self.profile()
+        config_path = self.root / 'vlm_config.json'
+        dot_env = self.root / '.env'
+        log_path = self.root / 'worker.log'
+        with patch.object(paths, 'VLM_CONFIG_PATH', config_path), patch.object(paths, 'PROJECT_ENV_PATH', dot_env):
+            dot_env.write_text('VLM_MODEL=first\nVLM_API_KEY=FAKE_OLD_KEY\n', encoding='utf-8')
+            original = model_profile_hash(config_path)
+            dot_env.write_text('VLM_MODEL=first\nVLM_API_KEY=FAKE_NEW_KEY\n', encoding='utf-8')
+            self.assertEqual(original, model_profile_hash(config_path))
+            with safe_log(log_path, {}) as log:
+                log.write('response mentioned FAKE_NEW_KEY')
+            self.assertEqual(log_path.read_text(encoding='utf-8'), 'response mentioned [REDACTED]')
+            dot_env.write_text('VLM_MODEL=second\nVLM_API_KEY=FAKE_NEW_KEY\n', encoding='utf-8')
+            self.assertNotEqual(original, model_profile_hash(config_path))
 
     def test_offline_cpu_does_not_require_credentials(self):
         self.config['agent']['planner']='heuristic'

@@ -98,8 +98,8 @@ class ScaleCaptionTests(unittest.TestCase):
         self.assertEqual(scale.ocr_read_um(image, [1200, 790, 1400, 795], max_side=800), 20)
 
     def test_missing_unit_cannot_reach_downstream_even_with_corroborating_pixels(self):
-        self.enterContext(patch.object(detect_core, "load_config", return_value={"vlm": {}}))
-        self.enterContext(patch.object(scale, "resolve_key", return_value=""))
+        self.enterContext(patch.object(scale, "load_config", return_value={"vlm": {}}))
+        self.enterContext(patch("ls_common.resolve_key", return_value=""))
         self.enterContext(patch("ls_common.family_bar_px", return_value=200))
         self.enterContext(patch("ls_common.confirmed_bar_px", return_value={200}))
         self.enterContext(patch.object(scale, "engine_b", return_value={"bar_px": 200, "bar_um": 100}))

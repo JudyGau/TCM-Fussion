@@ -15,6 +15,7 @@ import subprocess
 import time
 from pathlib import Path
 import paths
+from lib.runtime.vlm_settings import project_vlm_env
 from TCM_Fusion.lib.runtime.storage import IntegrationError
 from contextlib import contextmanager
 
@@ -33,6 +34,9 @@ def safe_log(path, env):
             if config.is_file():
                 from TCM_Fusion.lib.runtime.storage import read_json
                 try:
+                    project_key = project_vlm_env(config).get("api_key")
+                    if project_key:
+                        text = text.replace(project_key, "[REDACTED]")
                     cfg=read_json(config)
                     for section in ('vlm','igm','labelstudio'):
                         for key in ('api_key','token'):
