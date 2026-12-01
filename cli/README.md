@@ -11,6 +11,8 @@
 | [main.py](main.py) | 提供真实任务、就绪检查、多图准备和统一回归命令。 |
 | [mcp_server.py](mcp_server.py) | 项目根启动绑定样品的 MCP stdio 服务 worker；协议 stdout 仅由官方 SDK 写入。 |
 | [offline.py](offline.py) | 离线验证/发布入口：项目根 `python -m TCM_Fusion.cli.offline <command>`。 |
+| [plan_a_predict.py](plan_a_predict.py) | 用指定 A 解释器运行三个整图药材分类模型，按元信息处理输入并输出逐模型完整概率。 |
+| [plan_a_legacy_predict.py](plan_a_legacy_predict.py) | 为显式提供历史权重的配置保留原五折整图药材预测协议。 |
 | [workflow_worker.py](workflow_worker.py) | 固定检测侧库包装 worker：全图/局部检测、重新标定与 GLM 定向定位，从项目根以 `-m` 启动，绝不 import CLI。 |
 | [yolo_worker.py](yolo_worker.py) | 受控 YOLO 检测 worker：只输出原图坐标与模型溯源，从项目根以 `-m` 启动。 |
 

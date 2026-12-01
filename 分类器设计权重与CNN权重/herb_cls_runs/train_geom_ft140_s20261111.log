@@ -1,0 +1,107 @@
+[info] 初始化权重：results/detection/herb_cls_runs/v3_resnet50_512_lb_e60_ls10_mix10_geom_ft90_lr5e5_s20261111/best.pt（只加载权重，优化器/调度器重开）
+[info] resnet50 | 86 类 | train 3365 / val 830 / test 866 | device=cuda | imgsz=512 | mode=letterbox | ls=0.1 mixup=0.1
+[info] 补充药材图 254 张；holdout(test) 0 张不计入指标
+Corrupt JPEG data: premature end of data segment
+[001/50] train_loss 1.2354 val_loss 1.9602 val_acc 0.7325 val_macroF1 0.6869
+Corrupt JPEG data: premature end of data segment
+[002/50] train_loss 1.2359 val_loss 1.8954 val_acc 0.7446 val_macroF1 0.6811
+Corrupt JPEG data: premature end of data segment
+[003/50] train_loss 1.1888 val_loss 1.9270 val_acc 0.7386 val_macroF1 0.6722
+Corrupt JPEG data: premature end of data segment
+[004/50] train_loss 1.2430 val_loss 1.9523 val_acc 0.7361 val_macroF1 0.6799
+Corrupt JPEG data: premature end of data segment
+[005/50] train_loss 1.2271 val_loss 1.9187 val_acc 0.7410 val_macroF1 0.6805
+Corrupt JPEG data: premature end of data segment
+[006/50] train_loss 1.2796 val_loss 1.9270 val_acc 0.7337 val_macroF1 0.6828
+Corrupt JPEG data: premature end of data segment
+[007/50] train_loss 1.2717 val_loss 1.9331 val_acc 0.7241 val_macroF1 0.6715
+Corrupt JPEG data: premature end of data segment
+[008/50] train_loss 1.2434 val_loss 1.9757 val_acc 0.7157 val_macroF1 0.6608
+Corrupt JPEG data: premature end of data segment
+[009/50] train_loss 1.2124 val_loss 1.9486 val_acc 0.7229 val_macroF1 0.6616
+Corrupt JPEG data: premature end of data segment
+[010/50] train_loss 1.2182 val_loss 1.9721 val_acc 0.7181 val_macroF1 0.6580
+Corrupt JPEG data: premature end of data segment
+[011/50] train_loss 1.2417 val_loss 1.9905 val_acc 0.7325 val_macroF1 0.6711
+Corrupt JPEG data: premature end of data segment
+[012/50] train_loss 1.2217 val_loss 1.9600 val_acc 0.7313 val_macroF1 0.6766
+Corrupt JPEG data: premature end of data segment
+[013/50] train_loss 1.2039 val_loss 1.9938 val_acc 0.7265 val_macroF1 0.6741
+Corrupt JPEG data: premature end of data segment
+[014/50] train_loss 1.1591 val_loss 1.9558 val_acc 0.7361 val_macroF1 0.6828
+Corrupt JPEG data: premature end of data segment
+[015/50] train_loss 1.2054 val_loss 1.9213 val_acc 0.7470 val_macroF1 0.6860
+Corrupt JPEG data: premature end of data segment
+[016/50] train_loss 1.2457 val_loss 1.9049 val_acc 0.7542 val_macroF1 0.6904
+Corrupt JPEG data: premature end of data segment
+[017/50] train_loss 1.2455 val_loss 1.9436 val_acc 0.7373 val_macroF1 0.6763
+Corrupt JPEG data: premature end of data segment
+[018/50] train_loss 1.2595 val_loss 1.9408 val_acc 0.7422 val_macroF1 0.6810
+Corrupt JPEG data: premature end of data segment
+[019/50] train_loss 1.2765 val_loss 1.9172 val_acc 0.7446 val_macroF1 0.6854
+Corrupt JPEG data: premature end of data segment
+[020/50] train_loss 1.2544 val_loss 1.9767 val_acc 0.7301 val_macroF1 0.6597
+Corrupt JPEG data: premature end of data segment
+[021/50] train_loss 1.2765 val_loss 1.9044 val_acc 0.7398 val_macroF1 0.6795
+Corrupt JPEG data: premature end of data segment
+[022/50] train_loss 1.2259 val_loss 1.9198 val_acc 0.7458 val_macroF1 0.6778
+Corrupt JPEG data: premature end of data segment
+[023/50] train_loss 1.1801 val_loss 1.9185 val_acc 0.7530 val_macroF1 0.6779
+Corrupt JPEG data: premature end of data segment
+[024/50] train_loss 1.2671 val_loss 1.9049 val_acc 0.7470 val_macroF1 0.6798
+Corrupt JPEG data: premature end of data segment
+[025/50] train_loss 1.2350 val_loss 1.9118 val_acc 0.7398 val_macroF1 0.6729
+Corrupt JPEG data: premature end of data segment
+[026/50] train_loss 1.2527 val_loss 1.9327 val_acc 0.7458 val_macroF1 0.6962
+Corrupt JPEG data: premature end of data segment
+[027/50] train_loss 1.2020 val_loss 1.9220 val_acc 0.7506 val_macroF1 0.6869
+Corrupt JPEG data: premature end of data segment
+[028/50] train_loss 1.2718 val_loss 1.9340 val_acc 0.7458 val_macroF1 0.6778
+Corrupt JPEG data: premature end of data segment
+[029/50] train_loss 1.2321 val_loss 1.9303 val_acc 0.7313 val_macroF1 0.6599
+Corrupt JPEG data: premature end of data segment
+[030/50] train_loss 1.2021 val_loss 1.9392 val_acc 0.7373 val_macroF1 0.6631
+Corrupt JPEG data: premature end of data segment
+[031/50] train_loss 1.2149 val_loss 1.9671 val_acc 0.7386 val_macroF1 0.6764
+Corrupt JPEG data: premature end of data segment
+[032/50] train_loss 1.2565 val_loss 1.9506 val_acc 0.7349 val_macroF1 0.6740
+Corrupt JPEG data: premature end of data segment
+[033/50] train_loss 1.2539 val_loss 1.9208 val_acc 0.7410 val_macroF1 0.6798
+Corrupt JPEG data: premature end of data segment
+[034/50] train_loss 1.1972 val_loss 1.9267 val_acc 0.7373 val_macroF1 0.6753
+Corrupt JPEG data: premature end of data segment
+[035/50] train_loss 1.2322 val_loss 1.9335 val_acc 0.7386 val_macroF1 0.6732
+Corrupt JPEG data: premature end of data segment
+[036/50] train_loss 1.2826 val_loss 1.9657 val_acc 0.7458 val_macroF1 0.6938
+Corrupt JPEG data: premature end of data segment
+[037/50] train_loss 1.2694 val_loss 1.9404 val_acc 0.7386 val_macroF1 0.6817
+Corrupt JPEG data: premature end of data segment
+[038/50] train_loss 1.2013 val_loss 1.9146 val_acc 0.7446 val_macroF1 0.6884
+Corrupt JPEG data: premature end of data segment
+[039/50] train_loss 1.2717 val_loss 1.9010 val_acc 0.7470 val_macroF1 0.6786
+Corrupt JPEG data: premature end of data segment
+[040/50] train_loss 1.2908 val_loss 1.9057 val_acc 0.7470 val_macroF1 0.6762
+Corrupt JPEG data: premature end of data segment
+[041/50] train_loss 1.2963 val_loss 1.9305 val_acc 0.7470 val_macroF1 0.6883
+Corrupt JPEG data: premature end of data segment
+[042/50] train_loss 1.2824 val_loss 1.9101 val_acc 0.7482 val_macroF1 0.6831
+Corrupt JPEG data: premature end of data segment
+[043/50] train_loss 1.3019 val_loss 1.9089 val_acc 0.7446 val_macroF1 0.6793
+Corrupt JPEG data: premature end of data segment
+[044/50] train_loss 1.2091 val_loss 1.9113 val_acc 0.7434 val_macroF1 0.6795
+Corrupt JPEG data: premature end of data segment
+[045/50] train_loss 1.2024 val_loss 1.9160 val_acc 0.7349 val_macroF1 0.6735
+Corrupt JPEG data: premature end of data segment
+[046/50] train_loss 1.2403 val_loss 1.9035 val_acc 0.7470 val_macroF1 0.6876
+Corrupt JPEG data: premature end of data segment
+[047/50] train_loss 1.2099 val_loss 1.9116 val_acc 0.7482 val_macroF1 0.6860
+Corrupt JPEG data: premature end of data segment
+[048/50] train_loss 1.2479 val_loss 1.9150 val_acc 0.7506 val_macroF1 0.6812
+Corrupt JPEG data: premature end of data segment
+[049/50] train_loss 1.2432 val_loss 1.9048 val_acc 0.7518 val_macroF1 0.6900
+Corrupt JPEG data: premature end of data segment
+[050/50] train_loss 1.2670 val_loss 1.9153 val_acc 0.7337 val_macroF1 0.6669
+Corrupt JPEG data: premature end of data segment
+[done] best epoch 26 | val macroF1 0.6962 / acc 0.7458
+[done] test loss 1.9818 | acc 0.7436 | macro F1 0.6865 | macro P 0.7329 / R 0.7188
+[done] 产物目录：/workspace/TCM-Microscopic-Image-Recognition/results/detection/herb_cls_runs/v3_resnet50_512_lb_e60_ls10_mix10_geom_ft140_lr5e5_s20261111

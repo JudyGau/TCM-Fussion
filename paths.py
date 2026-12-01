@@ -27,12 +27,11 @@ SEGMENTATION_LIB_DIR = os.path.join(SEGMENTATION_DIR, "lib")
 GEOM_DIR = os.path.join(PROJECT_ROOT, "几何测量")
 JUDGE_DIR = os.path.join(PROJECT_ROOT, "Agent判药")
 JUDGE_SCRIPTS_DIR = os.path.join(JUDGE_DIR, "scripts")
-MICROSCOPE_DIR = os.path.join(PROJECT_ROOT, "MICROSCOPE-main")
-A_PREDICT = os.path.join(MICROSCOPE_DIR, "predict_herb_resnet18.py")
-A_LEGACY_PREDICT = os.path.join(MICROSCOPE_DIR, "predictv3_resnet50.py")
+A_PREDICT = os.path.join(PROJECT_ROOT, "cli", "plan_a_predict.py")
+A_LEGACY_PREDICT = os.path.join(PROJECT_ROOT, "cli", "plan_a_legacy_predict.py")
 A_CHECKPOINT_DIR = os.path.join(PROJECT_ROOT, "分类器设计权重与CNN权重", "herb_cls_runs")
-A_MODEL_RUNS = tuple(f"v3_resnet50_448_lb_e60_ls10_mix10_s{seed}"
-                     for seed in (20261111, 20261112, 20261113))
+A_MODEL_RUNS = tuple(f"v3_resnet50_512_lb_e60_ls10_mix10_geom_ft40_lr5e5_s{seed}"
+                     for seed in (20261112, 20261111, 20261113))
 
 VENV_DIR = os.path.join(PROJECT_ROOT, ".venv")
 PYTHON_ENTRY = ("Scripts", "python.exe") if os.name == "nt" else ("bin", "python")

@@ -1,0 +1,32 @@
+{
+  "base": {
+    "accuracy": 0.7506,
+    "macro_precision": 0.7325,
+    "macro_recall": 0.7556,
+    "macro_f1": 0.7093
+  },
+  "flip_h": {
+    "accuracy": 0.7518,
+    "macro_precision": 0.7334,
+    "macro_recall": 0.7597,
+    "macro_f1": 0.7103
+  },
+  "flip_hv": {
+    "accuracy": 0.7446,
+    "macro_precision": 0.7152,
+    "macro_recall": 0.754,
+    "macro_f1": 0.7
+  },
+  "ms_3": {
+    "accuracy": 0.7518,
+    "macro_precision": 0.7164,
+    "macro_recall": 0.7514,
+    "macro_f1": 0.6969
+  },
+  "flip_hv_ms": {
+    "accuracy": 0.7518,
+    "macro_precision": 0.7256,
+    "macro_recall": 0.7537,
+    "macro_f1": 0.7032
+  }
+}
