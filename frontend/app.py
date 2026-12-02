@@ -372,7 +372,8 @@ async def _start_flow(state):
     subject = await _ask_tag("请输入样品代号（1-16 位中文/字母/数字/连字符），例如 S07", "测试对象")
     if subject is None:
         return
-    purpose = await _ask_purpose()
+    # 测试目的不影响鉴别，统一登记为默认用途，不再打断上传流程。
+    purpose = "显微鉴别"
 
     config = await _resolve_config()
     if config is None:
@@ -439,20 +440,6 @@ async def _ask_tag(prompt, label):
         await cl.Message(content=f"{error}；请重试（第 {attempt + 2}/3 次）。").send()
     await cl.Message(content="未获得合法短标签，已取消本次上传。").send()
     return None
-
-
-async def _ask_purpose():
-    result = await cl.AskUserMessage(
-        content="测试目的：只输入目的短标签，例如“显微鉴别”；直接回车使用默认值",
-        timeout=300).send()
-    value = _answer(result)
-    if not inputs.normalize_tag(value):
-        return "显微鉴别"
-    error = inputs.validate_tag("测试目的", value)
-    if error:
-        await cl.Message(content=f"{error}；已改用默认“显微鉴别”。").send()
-        return "显微鉴别"
-    return inputs.normalize_tag(value)
 
 
 async def _resolve_config():
