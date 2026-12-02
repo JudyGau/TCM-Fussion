@@ -1,4 +1,4 @@
-"""Chainlit 入口：上传显微图 → 预检 → 实跑 → 轮询渲染 → 判别报告。
+"""Chainlit 入口：上传显微图 → 实跑（含环境检查）→ 轮询渲染 → 判别报告。
 
 用法（在项目根执行）::
 
@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
 import chainlit as cl
 
 from frontend import artifacts, inputs, presentation
-from frontend.runner import BackendRunner, parse_cli_payload
+from frontend.runner import BackendRunner
 
 try:  # 项目根即 paths 模块所在目录；导入失败也不影响只读回放。
     import paths
@@ -48,7 +48,6 @@ POLL_SECONDS = 1.0
 STATUS_UPDATE_SECONDS = 4.0
 MAX_FILES = 10
 MAX_SIZE_MB = 25
-DRY_RUN_TIMEOUT = 600.0
 DEFAULT_RUN_TIMEOUT = 3600.0
 
 
@@ -312,7 +311,7 @@ async def on_message(message: cl.Message):
 
 
 async def _run_flow(state):
-    """一次完整流程：上传 → 代号/目的 → 预检 → 实跑；会话开始与重新发起共用。"""
+    """一次完整流程：上传 → 代号 → 实跑（含环境检查）；会话开始与重新发起共用。"""
     if state.get("active"):
         return
     state["active"] = True
@@ -401,12 +400,8 @@ async def _start_flow(state):
     )
     state["runner"] = runner
 
-    dry_root = await _run_dry(runner, config, subject,
-                              _existing_cases(config["output_root"], "模拟", subject))
-    if dry_root is None:
-        return
-
-    await cl.Message(content="预检通过，开始正式鉴别。运行期间可点击输入框右侧的停止按钮取消。").send()
+    await cl.Message(content="正在创建 case 并执行环境检查；通过后自动进入鉴别。"
+                            "运行期间可点击输入框右侧的停止按钮取消。").send()
     live_started = time.time()
     code, case_root, cancelled = await _run_live(
         runner, config, subject, live_started,
@@ -417,6 +412,11 @@ async def _start_flow(state):
     if code is None:
         return
     if code != 0:
+        doctor, _ = (artifacts.read_json_safe(Path(case_root) / "doctor.json")
+                     if case_root else (None, None))
+        if isinstance(doctor, dict) and doctor.get("ready") is False:
+            await cl.Message(content=presentation.doctor_markdown(doctor)).send()
+            return
         tail = runner.stderr_text().strip()[-1500:]
         await cl.Message(content=f"后端进程退出码 {code}。" +
                                 (f"\n\n```text\n{tail}\n```" if tail else "")).send()
@@ -474,33 +474,6 @@ async def _resolve_config():
         "output_root": _output_root(),
         "run_timeout": timeout,
     }
-
-
-async def _run_dry(runner, config, subject, existing):
-    """执行 --dry-run；返回可用 case 根，失败返回 ``None``。"""
-    notice = await cl.Message(content="正在执行预检（--dry-run，不调用模型）…").send()
-    started = time.time()
-    code = await runner.run(dry_run=True, timeout=DRY_RUN_TIMEOUT)
-    payload = parse_cli_payload(runner.stdout_text())
-    if payload:
-        case_root = artifacts.resolve_case_root(payload["directory"])
-    else:
-        case_root = artifacts.find_case_dir(config["output_root"], "模拟", subject,
-                                            since=started - 120, exclude=existing)
-    doctor, _ = artifacts.read_json_safe(Path(case_root) / "doctor.json") if case_root else (None, None)
-    ready = isinstance(doctor, dict) and doctor.get("ready")
-    notice.content = presentation.doctor_markdown(doctor)
-    await notice.update()
-    if code == 0 and ready:
-        return case_root
-    tail = runner.stderr_text().strip()[-1200:]
-    lines = [f"预检未通过（退出码 {code}），未发起正式运行。", ""]
-    if tail:
-        lines += ["```text", tail, "```"]
-    if case_root:
-        lines += ["", f"预检 case：`{case_root}`"]
-    await cl.Message(content="\n".join(lines)).send()
-    return None
 
 
 def _current_activity(view):
