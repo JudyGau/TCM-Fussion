@@ -95,9 +95,13 @@ class BackendRunner:
             command.append("--dry-run")
         return command
 
+    def _ensure_idle(self):
+        """同一 runner 可在预检结束后继续启动实跑，但不得并发启动两个进程。"""
+        if self._proc is not None and self._proc.returncode is None:
+            raise RuntimeError("该 runner 仍有进程在运行，重试请新建任务")
+
     async def start(self, dry_run):
-        if self._proc is not None:
-            raise RuntimeError("该 runner 已启动，重试请新建任务")
+        self._ensure_idle()
         self._proc = await asyncio.create_subprocess_exec(
             *self.build_command(dry_run),
             cwd=self.project_root,

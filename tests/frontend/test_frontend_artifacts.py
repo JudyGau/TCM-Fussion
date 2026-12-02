@@ -224,6 +224,24 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(parse_cli_payload(text)["directory"], "/tmp/模拟S01")
         self.assertIsNone(parse_cli_payload("no json here"))
 
+    def test_runner_reuse_after_precheck(self):
+        """预检结束后同一 runner 必须能继续启动实跑，运行中则拒绝并发启动。"""
+        runner = BackendRunner(
+            project_root=Path("/project"), agent_python="/py", a_python="/vision",
+            output_root="/out", source_dir="/src", subject="S01", purpose="测试")
+
+        class Finished:
+            returncode = 0
+
+        class Running:
+            returncode = None
+
+        runner._proc = Finished()
+        runner._ensure_idle()
+        runner._proc = Running()
+        with self.assertRaises(RuntimeError):
+            runner._ensure_idle()
+
 
 if __name__ == "__main__":
     unittest.main()
