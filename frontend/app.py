@@ -35,7 +35,14 @@ DEFAULT_OUTPUT_ROOT = Path(getattr(paths, "RUN_RESULTS", str(PROJECT_ROOT / "运
 # Chainlit 上传文件写入 <APP_ROOT>/.files/<session>，且只做单层 mkdir；
 # 该目录被清理或首次运行时，父目录不存在会让上传接口直接报 FileNotFoundError。
 APP_ROOT = Path(os.environ.get("CHAINLIT_APP_ROOT") or os.getcwd()).resolve()
-(APP_ROOT / ".files").mkdir(parents=True, exist_ok=True)
+
+
+def _ensure_upload_dir():
+    """Chainlit 上传只做单层 mkdir；目录被清理后需在下次上传前重建父目录。"""
+    (APP_ROOT / ".files").mkdir(parents=True, exist_ok=True)
+
+
+_ensure_upload_dir()
 UPLOAD_ROOT = PROJECT_ROOT / "frontend_runtime" / "uploads"
 POLL_SECONDS = 1.0
 STATUS_UPDATE_SECONDS = 4.0
@@ -307,6 +314,7 @@ async def on_message(message: cl.Message):
 
 
 async def _start_flow(state):
+    _ensure_upload_dir()
     files = await cl.AskFileMessage(
         content="请上传同一样品的显微图像（可多张；上传顺序即视野顺序）",
         accept=["image/jpeg", "image/png", "image/tiff", "image/bmp"],
