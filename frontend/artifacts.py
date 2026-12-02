@@ -183,6 +183,7 @@ def thoughts(run_dir):
             "text": str(event.get("decision_summary") or "").strip(),
             "tool": event.get("tool"),
             "action_id": event.get("action_id"),
+            "physical_partner_ids": event.get("physical_partner_ids") or [],
             "decision_source": event.get("decision_source"),
             "execution_kind": choice.get("kind"),
             "stop_advisory": advisory.get("recommend"),
@@ -241,6 +242,7 @@ def tools(run_dir):
             "key": key,
             "index": index,
             "tool": entry.get("tool"),
+            "action_id": entry.get("action_id"),
             "status": entry.get("status"),
             "accepted": entry.get("accepted"),
             "evidence_version": entry.get("evidence_version"),
@@ -358,6 +360,59 @@ def group_images(images, tools, emitted=()):
         position[key],
     ))
     return [(key, groups[key]) for key in order]
+
+
+def event_timeline(thoughts, tools):
+    """按“规划思考 → 对应工具”排列事件，供界面把结果紧跟工具展示。
+
+    工具条目带有 ``action_id``；thought 的 ``action_id`` 与
+    ``physical_partner_ids`` 可精确匹配同一轮并发动作。没有匹配工具的
+    thought 排在前一组动作结束之后；未匹配工具按开始时间穿插。
+    """
+    def start(tool):
+        value = tool.get("started_at")
+        return value if isinstance(value, (int, float)) else float("inf")
+
+    def finish(tool):
+        value = tool.get("ended_at")
+        return value if isinstance(value, (int, float)) else start(tool)
+
+    by_action = {}
+    for tool in tools:
+        action = tool.get("action_id")
+        if action:
+            by_action.setdefault(action, []).append(tool)
+
+    events = []
+    matched = set()
+    previous = -float("inf")
+    for thought in thoughts:
+        actions = [thought.get("action_id")]
+        actions.extend(thought.get("physical_partner_ids") or [])
+        group = []
+        for action in actions:
+            if not action:
+                continue
+            for tool in by_action.get(action, []):
+                if id(tool) in matched:
+                    continue
+                matched.add(id(tool))
+                group.append(tool)
+        group.sort(key=start)
+        key = (max(previous + 1e-6, start(group[0]) - 1e-6) if group
+               else previous + 1e-6)
+        events.append({"kind": "thought", "key": key, "thought": thought})
+        previous = key
+        for tool in group:
+            tool_key = max(previous + 1e-6, start(tool))
+            events.append({"kind": "tool", "key": tool_key, "tool": tool})
+            previous = max(tool_key, finish(tool)) + 1e-6
+    for index, tool in enumerate(tools):
+        if id(tool) in matched:
+            continue
+        events.append({"kind": "tool", "key": start(tool), "_order": index, "tool": tool})
+    events.sort(key=lambda event: (event["key"], event.get("_order", 0)))
+    return events
 
 
 def load_report(case_root, run_dir=None):

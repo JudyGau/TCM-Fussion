@@ -129,6 +129,28 @@ def _answer(result):
     return str(getattr(result, "output", "") or "").strip()
 
 
+async def _emit_images(rows, emitted, settle):
+    """按阶段/操作发送尚未展示的图片；同一操作的图片保持一组。"""
+    for (stage, _operation), group in artifacts.group_images(rows, [], emitted):
+        for start in range(0, len(group), 6):
+            chunk = group[start:start + 6]
+            elements = []
+            for image in chunk:
+                emitted.add(image["key"])
+                if Path(image["path"]).is_file():
+                    elements.append(cl.Image(path=image["path"], name=image["name"], display="inline"))
+            caption = f"**{stage}**"
+            label = artifacts.view_label(chunk)
+            if label:
+                caption += f" · {label}"
+            caption += f" · {len(group)} 张"
+            if len(group) > 6:
+                caption += f"（第 {start // 6 + 1} 组）"
+            if elements:
+                await cl.Message(content=caption, elements=elements).send()
+            await settle()
+
+
 async def _emit_new(view, state, pause=0.0):
     """只追加尚未展示的步骤与图片，不重排既有内容。"""
     emitted = state["emitted"]
@@ -143,18 +165,27 @@ async def _emit_new(view, state, pause=0.0):
         emitted.add("candidates")
         await settle()
 
-    for thought in view["thoughts"]:
-        key = f"thought:{thought['index']}"
-        if key in emitted:
-            continue
-        async with cl.Step(name=f"规划思考 · 第 {thought['index']} 轮", type="llm") as step:
-            step.output = presentation.thought_markdown(thought)
-        emitted.add(key)
-        await settle()
-
     operation_views = artifacts.view_labels_by_operation(view["images"])
+    operation_images = {}
+    for image in view["images"]:
+        operation_images.setdefault(artifacts.operation_id(image.get("operation")), []).append(image)
 
-    for tool in view["tools"]:
+    # 按“思考 → 对应工具 → 该工具产物”的顺序渲染；工具仍在执行时只保留
+    # 当前“进行中”步骤，等它结束再输出步骤和结果，避免结果排到后续思考之后。
+    for event in artifacts.event_timeline(view["thoughts"], view["tools"]):
+        if event["kind"] == "thought":
+            thought = event["thought"]
+            key = f"thought:{thought['index']}"
+            if key in emitted:
+                continue
+            async with cl.Step(name=f"规划思考 · 第 {thought['index']} 轮", type="llm") as step:
+                step.output = presentation.thought_markdown(thought)
+            emitted.add(key)
+            await settle()
+            continue
+        tool = event["tool"]
+        if tool.get("status") == "pending":
+            break
         key = f"tool:{tool.get('key')}"
         if key in emitted:
             continue
@@ -164,25 +195,17 @@ async def _emit_new(view, state, pause=0.0):
             step.output = presentation.tool_markdown(tool)
         emitted.add(key)
         await settle()
+        rows = operation_images.get(artifacts.operation_id(tool.get("key")), [])
+        if rows:
+            await _emit_images(rows, emitted, settle)
 
-    for (stage, _operation), rows in artifacts.group_images(view["images"], view["tools"], emitted):
-        for start in range(0, len(rows), 6):
-            chunk = rows[start:start + 6]
-            elements = []
-            for image in chunk:
-                emitted.add(image["key"])
-                if Path(image["path"]).is_file():
-                    elements.append(cl.Image(path=image["path"], name=image["name"], display="inline"))
-            caption = f"**{stage}**"
-            label = artifacts.view_label(chunk)
-            if label:
-                caption += f" · {label}"
-            caption += f" · {len(rows)} 张"
-            if len(rows) > 6:
-                caption += f"（第 {start // 6 + 1} 组）"
-            if elements:
-                await cl.Message(content=caption, elements=elements).send()
-            await settle()
+    pending = {artifacts.operation_id(row.get("key")) for row in view["tools"]
+               if row.get("status") == "pending"}
+    remaining = [image for image in view["images"]
+                 if image["key"] not in emitted
+                 and artifacts.operation_id(image.get("operation")) not in pending]
+    if remaining:
+        await _emit_images(remaining, emitted, settle)
 
     if view.get("measurements") and "measurements" not in emitted:
         await cl.Message(content=presentation.measurements_markdown(view["measurements"])).send()

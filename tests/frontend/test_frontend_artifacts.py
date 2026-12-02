@@ -49,6 +49,7 @@ def _build_case(root):
             {"phase": "planning_menu"},
             {"phase": "thought", "decision_summary": "先做初检，再决定分割对象",
              "tool": "detect_fov_initial", "action_id": "a1", "decision_source": "model",
+             "physical_partner_ids": ["a2"],
              "execution_choice": {"kind": "action"},
              "stop_advisory": {"recommend": "continue"}, "usage": {"total_tokens": 1000}},
         ],
@@ -57,7 +58,7 @@ def _build_case(root):
     })
     _write(run / "workflow" / "operations.json", {"entries": {
         # operations 记录的是选择哈希，时间线用语义动作键；两者不相等是真实情况。
-        "op1": {"action_id": "selection-hash", "tool": "detect_fov_initial", "status": "done",
+        "op1": {"action_id": "a1", "tool": "detect_fov_initial", "status": "done",
                 "accepted": True, "evidence_version": "v1", "ended_at": 100.0},
     }})
     _write(run / "workflow" / "action_timeline.json", {"actions": {
@@ -162,7 +163,9 @@ class BuildViewTest(unittest.TestCase):
             self.assertAlmostEqual(view["candidates"][0]["probability"], 0.8, places=6)
             self.assertEqual(len(view["thoughts"]), 1)
             self.assertIn("先做初检", view["thoughts"][0]["text"])
+            self.assertEqual(view["thoughts"][0]["physical_partner_ids"], ["a2"])
             self.assertEqual(view["tools"][0]["tool"], "detect_fov_initial")
+            self.assertEqual(view["tools"][0]["action_id"], "a1")
             self.assertEqual(view["tools"][0]["elapsed_seconds"], 10.01)
             self.assertEqual(len(view["images"]), 2)
             stages = {image["stage"] for image in view["images"]}
@@ -302,6 +305,34 @@ class GroupImagesTest(unittest.TestCase):
         remaining = artifacts.group_images(images, tools,
                                            {"e93b78ce8e4752d6/fiber_view_01_01.png"})
         self.assertEqual([len(rows) for _, rows in remaining], [1, 1])
+
+
+class EventTimelineTest(unittest.TestCase):
+    def test_thought_then_tool_then_next_thought(self):
+        thoughts = [
+            {"index": 1, "action_id": "a1", "physical_partner_ids": ["a2"]},
+            {"index": 2, "action_id": "missing", "physical_partner_ids": []},
+            {"index": 3, "action_id": "a3", "physical_partner_ids": []},
+        ]
+        tools = [
+            {"key": "op1" + "0" * 13, "action_id": "a1", "tool": "detect_fov_initial",
+             "started_at": 10.0, "ended_at": 30.0, "status": "done"},
+            {"key": "op2" + "0" * 13, "action_id": "a2", "tool": "detect_fov_initial",
+             "started_at": 10.5, "ended_at": 20.0, "status": "done"},
+            {"key": "op3" + "0" * 13, "action_id": "a3", "tool": "classify_target",
+             "started_at": 40.0, "ended_at": 45.0, "status": "done"},
+            {"key": "auto:" + "0" * 11, "action_id": None, "tool": "measure_instances",
+             "started_at": 42.0, "ended_at": 43.0, "status": "done"},
+        ]
+        events = artifacts.event_timeline(thoughts, tools)
+        order = []
+        for event in events:
+            if event["kind"] == "thought":
+                order.append(f"T{event['thought']['index']}")
+            else:
+                order.append(event["tool"]["tool"])
+        self.assertEqual(order, ["T1", "detect_fov_initial", "detect_fov_initial",
+                                 "T2", "T3", "classify_target", "measure_instances"])
 
 
 class PendingActivityTest(unittest.TestCase):
