@@ -53,9 +53,8 @@ chainlit run frontend/app.py -w
 .venv/bin/python -m chainlit run frontend/app.py
 ```
 
-设置面板中的 A 解释器填 `.venv/vision/bin/python`；后端解释器保持 `.venv/bin/python`。
-图像中间结果由 `.venv/yolo/bin/python` 与 `.venv/vision/bin/python` 产出，均需先按
-`requirements-vision.txt` / `requirements-yolo.txt` 安装。
+设置面板中的 A 解释器默认自动检测（`TCM_A_PYTHON` → `.venv/vision/bin/python` →
+`.venv/vision/Scripts/python.exe`），通常无需填写；如检测失败或需临时覆盖，再在面板中指定。
 
 启动后：
 

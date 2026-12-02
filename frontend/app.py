@@ -37,14 +37,35 @@ DEFAULT_OUTPUT_ROOT = Path(getattr(paths, "RUN_RESULTS", str(PROJECT_ROOT / "运
 APP_ROOT = Path(os.environ.get("CHAINLIT_APP_ROOT") or os.getcwd()).resolve()
 (APP_ROOT / ".files").mkdir(parents=True, exist_ok=True)
 UPLOAD_ROOT = PROJECT_ROOT / "frontend_runtime" / "uploads"
-POLL_SECONDS = 2.0
+POLL_SECONDS = 1.0
 STATUS_UPDATE_SECONDS = 4.0
 MAX_FILES = 10
 MAX_SIZE_MB = 25
 DRY_RUN_TIMEOUT = 600.0
 DEFAULT_RUN_TIMEOUT = 3600.0
+
+
+def _detect_a_python():
+    """按约定位置自动定位 A 解释器，避免要求用户手填。
+
+    顺序：环境变量 ``TCM_A_PYTHON`` → Linux/Windows 的 vision venv。
+    只有都不存在时才返回空串，由调用方提示用户。
+    """
+    for value in (os.environ.get("TCM_A_PYTHON", ""),
+                  str(PROJECT_ROOT / ".venv/vision/bin/python"),
+                  str(PROJECT_ROOT / ".venv/vision/Scripts/python.exe")):
+        if not value:
+            continue
+        path = Path(value).expanduser()
+        if not path.is_absolute():
+            path = PROJECT_ROOT / path
+        if path.is_file():
+            return str(path)
+    return ""
+
+
 DEFAULT_SETTINGS = {
-    "a_python": os.environ.get("TCM_A_PYTHON", ""),
+    "a_python": _detect_a_python(),
     "agent_python": sys.executable,
     "output_root": str(DEFAULT_OUTPUT_ROOT),
     "run_timeout": str(int(DEFAULT_RUN_TIMEOUT)),
@@ -184,9 +205,9 @@ async def _send_replay_actions():
 async def _start_chat_settings():
     try:
         await cl.ChatSettings([
-            cl.input_widget.TextInput(id="a_python", label="A 解释器（--a-python，必填）",
+            cl.input_widget.TextInput(id="a_python", label="A 解释器（留空自动检测 .venv/vision）",
                                       initial=DEFAULT_SETTINGS["a_python"],
-                                      placeholder="如 .venv/vision/bin/python"),
+                                      placeholder="默认 .venv/vision/bin/python"),
             cl.input_widget.TextInput(id="agent_python", label="后端解释器（运行 multi-view）",
                                       initial=DEFAULT_SETTINGS["agent_python"]),
             cl.input_widget.TextInput(id="output_root", label="输出根目录",
@@ -252,14 +273,14 @@ async def on_replay(action):
         await cl.Message(content="该运行尚未生成判别报告，已展示现有推理过程。").send()
 
 
-@cl.action_callback("stop_run")
-async def on_stop(action):
+@cl.on_stop
+async def on_stop():
+    """Chainlit 在用户点击输入框停止按钮时调用；消息 Action 在任务运行期间会被禁用。"""
     state = _state()
     state["cancelled"] = True
     runner = state.get("runner")
     if runner is not None:
         await runner.terminate()
-    await cl.Message(content="已请求停止任务，等待进程退出…").send()
 
 
 @cl.on_message
@@ -272,6 +293,12 @@ async def on_message(message: cl.Message):
                   "runner": None, "case_root": None})
     try:
         await _start_flow(state)
+    except asyncio.CancelledError:
+        # Chainlit 的停止按钮先取消当前任务；这里确保后端进程树一并终止。
+        runner = state.get("runner")
+        if runner is not None:
+            await runner.terminate()
+        raise
     except Exception as exc:  # noqa: BLE001 - 前端异常不应悬挂任务状态
         await cl.Message(content=f"前端处理异常：{type(exc).__name__}: {exc}").send()
     finally:
@@ -334,8 +361,7 @@ async def _start_flow(state):
     if dry_root is None:
         return
 
-    await cl.Message(content="预检通过，开始正式鉴别。运行期间可点击“停止任务”。",
-                     actions=[_action("stop_run", {}, "停止任务")]).send()
+    await cl.Message(content="预检通过，开始正式鉴别。运行期间可点击输入框右侧的停止按钮取消。").send()
     live_started = time.time()
     code, case_root, cancelled = await _run_live(
         runner, config, subject, live_started,
@@ -386,10 +412,11 @@ async def _ask_purpose():
 
 async def _resolve_config():
     settings = _settings()
-    a_python = str(settings.get("a_python") or "").strip()
+    a_python = str(settings.get("a_python") or "").strip() or _detect_a_python()
     if not a_python:
         result = await cl.AskUserMessage(
-            content="请填写 A 解释器路径（--a-python，后端 Plan A 必需；相对路径按项目根解析）",
+            content="未自动找到 A 解释器（默认查找 .venv/vision/bin/python）。"
+                    "请填写路径；相对路径按项目根解析。",
             timeout=600).send()
         a_python = _answer(result)
     a_path = _resolve(a_python)
@@ -445,6 +472,27 @@ async def _run_dry(runner, config, subject, existing):
     return None
 
 
+def _current_activity(view):
+    """从工具账本里取当前未结束的动作，返回 ``(tool, 已运行秒数)`` 或 ``None``。"""
+    return artifacts.current_activity(view)
+
+
+async def _update_live_step(step, view, running=True, detail=None):
+    """常驻步骤：显示当前动作与已运行秒数；空闲时说明正在等待下一轮规划。"""
+    activity = _current_activity(view)
+    if detail:
+        step.name = detail
+    elif activity:
+        step.name = f"进行中 · {activity[0]}"
+    if activity:
+        step.output = f"**{activity[0]}** 执行中，已 {activity[1]:.0f} 秒"
+    elif running:
+        step.output = "等待下一轮规划…"
+    else:
+        step.output = "调查已结束"
+    await step.update()
+
+
 async def _run_live(runner, config, subject, live_started, existing, state):
     """启动实跑并轮询渲染；返回 ``(退出码, case 根, 是否取消)``。"""
     status_message = await cl.Message(content="正在创建 case 并启动鉴别…").send()
@@ -455,47 +503,61 @@ async def _run_live(runner, config, subject, live_started, existing, state):
         await status_message.update()
         return None, None, False
 
+    live_step = cl.Step(name="进行中", type="tool", default_open=True)
+    await live_step.send()
     case_root = None
+    view = None
     last_update = 0.0
-    while True:
-        if state.get("cancelled"):
-            break
-        await asyncio.sleep(POLL_SECONDS)
-        if case_root is None:
-            case_root = artifacts.find_case_dir(config["output_root"], "实测", subject,
-                                                since=live_started, exclude=existing)
-            state["case_root"] = str(case_root) if case_root else None
-        view = None
-        if case_root is not None:
-            view = await _render_case(case_root, state)
-        now = time.time()
-        if now - last_update >= STATUS_UPDATE_SECONDS:
-            last_update = now
-            content = presentation.status_markdown(view, now - live_started, running=True)
-            if content != status_message.content:
-                status_message.content = content
-                await status_message.update()
-        if runner.returncode is not None:
-            break
-        if now - live_started > config["run_timeout"]:
-            await cl.Message(content=f"超过单任务超时（{int(config['run_timeout'])} 秒），正在停止进程树…").send()
-            await runner.terminate()
-            state["cancelled"] = True
-            break
+    try:
+        while True:
+            if state.get("cancelled"):
+                break
+            await asyncio.sleep(POLL_SECONDS)
+            if case_root is None:
+                case_root = artifacts.find_case_dir(config["output_root"], "实测", subject,
+                                                    since=live_started, exclude=existing)
+                state["case_root"] = str(case_root) if case_root else None
+            if case_root is not None:
+                view = await _render_case(case_root, state)
+            await _update_live_step(live_step, view, running=True)
+            now = time.time()
+            if now - last_update >= STATUS_UPDATE_SECONDS:
+                last_update = now
+                content = presentation.status_markdown(view, now - live_started, running=True)
+                if content != status_message.content:
+                    status_message.content = content
+                    await status_message.update()
+            if runner.returncode is not None:
+                break
+            if now - live_started > config["run_timeout"]:
+                await cl.Message(content=f"超过单任务超时（{int(config['run_timeout'])} 秒），正在停止进程树…").send()
+                await runner.terminate()
+                state["cancelled"] = True
+                break
 
-    code = await runner.wait()
-    cancelled = bool(state.get("cancelled"))
-    if not cancelled:
-        if case_root is None:
-            case_root = artifacts.find_case_dir(config["output_root"], "实测", subject,
-                                                since=live_started, exclude=existing)
-        view = artifacts.build_view(case_root) if case_root else None
-        if view is not None:
-            await _render_case(case_root, state)
-            status_message.content = presentation.status_markdown(view, time.time() - live_started,
-                                                                  running=False)
-            await status_message.update()
-    return code, case_root, cancelled
+        code = await runner.wait()
+        cancelled = bool(state.get("cancelled"))
+        if not cancelled:
+            if case_root is None:
+                case_root = artifacts.find_case_dir(config["output_root"], "实测", subject,
+                                                    since=live_started, exclude=existing)
+            view = artifacts.build_view(case_root) if case_root else None
+            if view is not None:
+                await _render_case(case_root, state)
+                status_message.content = presentation.status_markdown(view, time.time() - live_started,
+                                                                      running=False)
+                await status_message.update()
+        return code, case_root, cancelled
+    except asyncio.CancelledError:
+        state["cancelled"] = True
+        await runner.terminate()
+        raise
+    finally:
+        try:
+            await _update_live_step(live_step, view, running=False,
+                                    detail="进行中 · 已取消" if state.get("cancelled") else "进行中 · 已结束")
+        except Exception:  # noqa: BLE001 - 收尾标记失败不应覆盖真实结果
+            pass
 
 
 if __name__ == "__main__":  # 便于直接 python frontend/app.py 自检导入

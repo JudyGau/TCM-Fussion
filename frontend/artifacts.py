@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 RUN_DIR_PREFIX = "fusion_"
@@ -202,7 +203,8 @@ def tools(run_dir):
                 continue
             if row.get("action_id"):
                 actions[row["action_id"]] = row
-            if row.get("tool") and isinstance(row.get("ended_at"), (int, float)):
+            # 运行中的条目只有 started_at、没有 ended_at，也要能按工具回退匹配。
+            if row.get("tool") and isinstance(row.get("started_at"), (int, float)):
                 by_tool.setdefault(row["tool"], []).append(row)
     entries = operations.get("entries") if isinstance(operations, dict) else None
     rows = []
@@ -213,9 +215,16 @@ def tools(run_dir):
         action = actions.get(entry.get("action_id"))
         if action is None and isinstance(ended, (int, float)):
             nearby = [row for row in by_tool.get(entry.get("tool"), [])
-                      if abs(row["ended_at"] - ended) <= 1.0]
+                      if isinstance(row.get("ended_at"), (int, float))
+                      and abs(row["ended_at"] - ended) <= 1.0]
             if nearby:
                 action = min(nearby, key=lambda row: abs(row["ended_at"] - ended))
+        if action is None:
+            # 尚未结束的条目：取同工具里最近一个已开始、未结束的动作。
+            pending_rows = [row for row in by_tool.get(entry.get("tool"), [])
+                            if row.get("ended_at") is None]
+            if pending_rows:
+                action = max(pending_rows, key=lambda row: row["started_at"])
         action = action or {}
         started = action.get("started_at")
         ended_value = action.get("ended_at") or ended
@@ -401,6 +410,22 @@ def build_view(case_root):
         "stop_reason": stop_reason or ((report or {}).get("stop_reason")),
         "errors": errors,
     }
+
+
+def current_activity(view, now=None):
+    """取当前未结束的工具动作，返回 ``(tool, 已运行秒数)``；没有则 ``None``。
+
+    只读账本，不推断模型是否在思考；没有 pending 条目时由调用方显示“等待规划”。
+    """
+    rows = (view or {}).get("tools") or []
+    pending = [row for row in rows
+               if row.get("status") == "pending"
+               and isinstance(row.get("started_at"), (int, float))]
+    if not pending:
+        return None
+    row = max(pending, key=lambda item: item["started_at"])
+    current = time.time() if now is None else now
+    return row.get("tool") or "未知", max(0.0, current - row["started_at"])
 
 
 def list_completed_cases(output_root, limit=10):

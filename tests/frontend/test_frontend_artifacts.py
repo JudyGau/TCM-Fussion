@@ -186,6 +186,35 @@ class BuildViewTest(unittest.TestCase):
             self.assertIsNone(artifacts.find_case_dir(root, "实测", "S01", since=time.time() + 100))
 
 
+class PendingActivityTest(unittest.TestCase):
+    def test_pending_operation_gets_started_at(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / "runs" / "fusion_pending"
+            _write(run / "workflow" / "operations.json", {"entries": {
+                "op-pending": {"tool": "feature_scan", "status": "pending",
+                               "accepted": None, "evidence_version": None, "ended_at": None},
+            }})
+            _write(run / "workflow" / "action_timeline.json", {"actions": {
+                "feature_scan|img_1": {"action_id": "feature_scan|img_1", "tool": "feature_scan",
+                                       "started_at": 1000.0, "ended_at": None},
+            }})
+            rows, error = artifacts.tools(run)
+            self.assertIsNone(error)
+            self.assertEqual(rows[0]["status"], "pending")
+            self.assertEqual(rows[0]["started_at"], 1000.0)
+            self.assertIsNone(rows[0]["elapsed_seconds"])
+
+    def test_current_activity_returns_tool_and_elapsed(self):
+        view = {"tools": [
+            {"tool": "detect_fov_initial", "status": "done", "started_at": 900.0},
+            {"tool": "feature_scan", "status": "pending", "started_at": 1000.0},
+        ]}
+        tool, elapsed = artifacts.current_activity(view, now=1042.5)
+        self.assertEqual(tool, "feature_scan")
+        self.assertEqual(elapsed, 42.5)
+        self.assertIsNone(artifacts.current_activity({"tools": []}, now=1.0))
+
+
 class PresentationTest(unittest.TestCase):
     def test_report_markdown_contains_delivery_and_review(self):
         with tempfile.TemporaryDirectory() as tmp:
