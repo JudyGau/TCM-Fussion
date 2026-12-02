@@ -18,6 +18,8 @@ import json
 import time
 from pathlib import Path
 
+from frontend import measurements
+
 RUN_DIR_PREFIX = "fusion_"
 _IMAGE_LIMIT = 80
 
@@ -250,18 +252,23 @@ def tools(run_dir):
     return rows, error
 
 
-def scan_images(run_dir, limit=_IMAGE_LIMIT):
-    """扫描 ``workflow/ops`` 下已生成的裁图、掩码与测量交付图。"""
+def scan_images(run_dir, limit=_IMAGE_LIMIT, measurement_rows=None):
+    """扫描 ``workflow/ops`` 下已生成的裁图、掩码与测量结果图。
+
+    ``segmentation/masks/crops`` 与 ``auto_measure/delivery`` 中的图片分别是
+    裁图与掩码的副本（与 ``crops``/``segmentation/igm`` 内容相同），不再重复展示；
+    测量结果由 ``measurements`` 渲染成叠加图后追加。
+    """
     ops_root = Path(run_dir) / "workflow" / "ops"
     if not ops_root.is_dir():
         return []
+    if measurement_rows is None:
+        measurement_rows = measurements.collect(run_dir)
     rows = []
     for operation in sorted((p for p in ops_root.iterdir() if p.is_dir()), key=lambda p: p.name):
         for pattern, stage in (
             ("detection/crops/*.png", "检测裁图"),
             ("crops/*.png", "裁图"),
-            ("segmentation/masks/crops/*.png", "掩码裁图"),
-            ("auto_measure/delivery/*.png", "测量交付"),
         ):
             for path in sorted(operation.glob(pattern)):
                 if path.is_file():
@@ -273,6 +280,13 @@ def scan_images(run_dir, limit=_IMAGE_LIMIT):
                 path = instance_dir / filename
                 if path.is_file():
                     rows.append(_image_row(path, stage, operation.name, instance_dir.name))
+        for row in measurement_rows:
+            if row.get("operation") != operation.name:
+                continue
+            overlay = measurements.render_overlay(run_dir, row)
+            if overlay is not None:
+                rows.append(_image_row(overlay, "测量结果", operation.name,
+                                       row.get("instance_label")))
     return rows[:limit]
 
 
@@ -371,6 +385,7 @@ def build_view(case_root):
         errors.append(f"interface_status.json：{status_error}")
 
     candidates, thoughts_rows, tool_rows, images = [], [], [], []
+    measurement_rows = []
     counters, evidence_digest, stop_reason = {}, None, None
     if run_dir is not None:
         candidates, error = a_candidates(run_dir)
@@ -392,7 +407,8 @@ def build_view(case_root):
         tool_rows, error = tools(run_dir)
         if error not in (None, "missing"):
             errors.append(f"operations.json：{error}")
-        images = scan_images(run_dir)
+        measurement_rows = measurements.collect(run_dir)
+        images = scan_images(run_dir, measurement_rows=measurement_rows)
 
     report = load_report(root, run_dir)
     if report and report.get("output_error") not in (None, "missing"):
@@ -404,6 +420,7 @@ def build_view(case_root):
         "thoughts": thoughts_rows,
         "tools": tool_rows,
         "images": images,
+        "measurements": measurement_rows,
         "report": report,
         "counters": counters,
         "evidence_digest": evidence_digest,

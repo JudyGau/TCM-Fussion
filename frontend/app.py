@@ -186,6 +186,11 @@ async def _emit_new(view, state, pause=0.0):
                 await cl.Message(content=caption, elements=elements).send()
             await settle()
 
+    if view.get("measurements") and "measurements" not in emitted:
+        await cl.Message(content=presentation.measurements_markdown(view["measurements"])).send()
+        emitted.add("measurements")
+        await settle()
+
 
 async def _render_case(case_root, state, pause=0.0):
     view = artifacts.build_view(case_root)
@@ -229,10 +234,12 @@ async def _start_chat_settings():
 @cl.on_chat_start
 async def on_chat_start():
     cl.user_session.set("settings", dict(DEFAULT_SETTINGS))
-    _state()
+    state = _state()
     await cl.Message(content=presentation.intro_markdown()).send()
     await _start_chat_settings()
     await _send_replay_actions()
+    # 进入会话即弹出上传卡片，不需要用户先发一条消息。
+    await _run_flow(state)
 
 
 @cl.on_settings_update
@@ -270,10 +277,16 @@ async def on_replay(action):
         await cl.Message(content="目录不存在，可能已被移动或删除。").send()
         return
     state = _state()
-    if state.get("running"):
-        await cl.Message(content="当前有任务在运行，请完成或停止后再回放。").send()
-        return
-    state["emitted"] = set()
+    if state.get("active"):
+        ask_task = state.get("ask_task")
+        if ask_task is None or ask_task.done():
+            await cl.Message(content="当前流程正在等待回答或正在运行，请按页面提示操作后再回放。").send()
+            return
+        # 仅等待上传时允许回放：上传卡片保持有效，回放使用独立进度，避免互相覆盖。
+        state = {"emitted": set()}
+        await cl.Message(content="上传卡片仍然有效；以下为历史运行回放（只读，不调用模型）。").send()
+    else:
+        state["emitted"] = set()
     await cl.Message(content=f"回放模式：`{case_root.name}`（只读，不调用模型）").send()
     view = await _render_case(case_root, state, pause=0.02)
     if not (view.get("report") or {}).get("available"):
@@ -293,9 +306,17 @@ async def on_stop():
 @cl.on_message
 async def on_message(message: cl.Message):
     state = _state()
-    if state.get("running"):
-        await cl.Message(content="已有任务在运行，请先停止或等待完成。").send()
+    if state.get("active"):
+        await cl.Message(content="当前流程正在等待上传或运行，请按页面提示操作。").send()
         return
+    await _run_flow(state)
+
+
+async def _run_flow(state):
+    """一次完整流程：上传 → 代号/目的 → 预检 → 实跑；会话开始与重新发起共用。"""
+    if state.get("active"):
+        return
+    state["active"] = True
     state.update({"running": True, "cancelled": False, "emitted": set(),
                   "runner": None, "case_root": None})
     try:
@@ -311,17 +332,33 @@ async def on_message(message: cl.Message):
     finally:
         state["running"] = False
         state["runner"] = None
+        state["ask_task"] = None
+        state["active"] = False
 
 
 async def _start_flow(state):
     _ensure_upload_dir()
-    files = await cl.AskFileMessage(
+    # 上传等待单独成任务：回放可借此判断流程只是等待上传，而不是已在运行。
+    ask_task = asyncio.create_task(cl.AskFileMessage(
         content="请上传同一样品的显微图像（可多张；上传顺序即视野顺序）",
         accept=["image/jpeg", "image/png", "image/tiff", "image/bmp"],
         max_files=MAX_FILES,
         max_size_mb=MAX_SIZE_MB,
         timeout=600,
-    ).send()
+    ).send())
+    state["ask_task"] = ask_task
+    try:
+        files = await ask_task
+    except asyncio.CancelledError:
+        # 停止按钮取消的是外层任务，挂起的上传询问需一并取消，避免留下无人接收的卡片。
+        ask_task.cancel()
+        state["ask_task"] = None
+        if state.get("cancelled"):
+            await cl.Message(content="已取消上传等待。发送任意消息可重新开始。").send()
+            return
+        raise
+    finally:
+        state["ask_task"] = None
     if not files:
         await cl.Message(content="未收到图片，已取消本次任务。").send()
         return

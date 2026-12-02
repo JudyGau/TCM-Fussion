@@ -4,7 +4,7 @@
 
 用户上传一张或多张显微图，前端调用后端 `multi-view` 入口创建独立 case，并在页面
 按时间线展示：A 三模型候选提名、规划思考文本、工具执行步骤、推理中间图片
-（YOLO 裁图、分割掩码/叠加图、测量交付图）和最终判别报告。支持运行中取消与历史
+（YOLO 裁图、分割掩码/叠加图、测量结果叠加图）和最终判别报告。支持运行中取消与历史
 运行只读回放。
 
 前端**只读**后端产物，不修改推理逻辑、计分规则、证据版本与候选审查机制。
@@ -19,7 +19,7 @@
 | `a_prediction.json` | 每视野候选榜，前端按标签跨视野等权平均 |
 | `agent_trace.json` | `phase=thought` 的思考文本、所选动作、停止原因、证据版本 |
 | `workflow/operations.json` + `workflow/action_timeline.json` | 工具执行终态与耗时 |
-| `workflow/ops/<op>/…` | 检测裁图、分割掩码/叠加图、测量交付图 |
+| `workflow/ops/<op>/…` | 检测裁图、分割掩码/叠加图、测量结果叠加图与数值 |
 | `output.json` / `final_assessment.json` / `report.md` | 交付状态、候选对比、复核原因与报告正文 |
 
 上传阶段由前端写出与后端入口一致的 `input_proof.json`（`views` 顺序 + SHA256），

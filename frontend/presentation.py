@@ -43,9 +43,9 @@ def intro_markdown():
         "### 中药材显微图像鉴别\n\n"
         "上传**同一样品**的一张或多张显微图，系统按样品创建独立 case，先做预检，"
         "再执行 ReAct 调查。界面会依次展示：A 三模型候选提名、规划思考、工具执行、"
-        "推理中间图片（裁图/掩码/测量交付图）与最终判别报告。\n\n"
+        "推理中间图片（裁图/分割掩码/测量结果图）与最终判别报告。\n\n"
         "- 上传顺序即视野顺序；图片内容不能重复。\n"
-        "- 任务运行中可随时点击“停止任务”。\n"
+        "- 任务运行中可点击输入框右侧的停止按钮取消。\n"
         "- 也可从下方选择一个历史运行进行只读回放（不调用模型，不产生费用）。"
     )
 
@@ -101,6 +101,47 @@ def tool_markdown(tool):
 def image_caption(image):
     suffix = f" · {image['instance']}" if image.get("instance") else ""
     return f"{image.get('stage') or '图片'} · `{image.get('name')}`{suffix}"
+
+
+DIMENSION_LABELS = {
+    "feret_max_um": "最大 Feret 直径",
+    "feret_min_um": "最小 Feret 直径",
+    "eq_diameter_um": "等效圆直径",
+    "skeleton_len_um": "骨架长度",
+    "mean_width_um": "平均宽度",
+}
+
+
+def measurements_markdown(rows):
+    """逐实例测量结果；数据源为后端 ``result_measurements.jsonl``。"""
+    if not rows:
+        return ""
+    lines = ["### 测量结果"]
+    for row in rows:
+        dimension = row.get("primary_dimension")
+        label = DIMENSION_LABELS.get(dimension, dimension or "主尺寸")
+        lines += [
+            "",
+            f"**{row.get('feature') or '未知特征'} · {row.get('instance_label') or '—'}**",
+        ]
+        if row.get("primary_value_um") is not None:
+            lines.append(f"- 主尺寸：{fmt(row['primary_value_um'], 1)} μm（{label}）")
+        lines.append(
+            f"- Feret 长/短：{fmt(row.get('feret_max_um'), 1)} / {fmt(row.get('feret_min_um'), 1)} μm"
+            f" ｜ 面积：{fmt(row.get('area_um2'), 1)} μm²"
+            f" ｜ 周长：{fmt(row.get('perimeter_um'), 1)} μm"
+        )
+        lines.append(
+            f"- 骨架长：{fmt(row.get('skeleton_len_um'), 1)} μm"
+            f" ｜ 圆度：{fmt(row.get('circularity'), 2)}"
+        )
+        calibration = ("未标定" if (row.get("px_per_um") is None
+                                    or row.get("calibration_status") not in (None, "ok"))
+                       else f"{fmt(row.get('px_per_um'), 2)} μm/px（{row.get('calibration_status') or 'ok'}）")
+        lines.append(f"- 标定：{calibration}")
+    lines += ["", "> 数值取自后端 `result_measurements.jsonl`；叠加图按同一掩码与 Feret 端点"
+                  "在前端渲染，仅用于展示，不改写 case 证据。"]
+    return "\n".join(lines)
 
 
 def status_markdown(view, elapsed_seconds, running):

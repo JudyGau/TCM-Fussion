@@ -4,15 +4,19 @@
 不依赖 Chainlit，也不调用后端模型：用临时目录构造最小 case 产物，验证
 半写容忍、阶段事件汇总、报告映射与上传清单格式。
 """
+import importlib.util
 import json
 import os
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from frontend import artifacts, inputs, presentation
+from frontend import artifacts, inputs, measurements, presentation
 from frontend.runner import BackendRunner, bootstrap_code, parse_cli_payload
+
+_HAS_IMAGE_LIBS = all(importlib.util.find_spec(name) is not None for name in ("PIL", "cv2"))
 
 
 def _write(path, payload):
@@ -184,6 +188,68 @@ class BuildViewTest(unittest.TestCase):
             self.assertEqual(artifacts.find_case_dir(root, "实测", "S01"), case)
             self.assertIsNone(artifacts.find_case_dir(root, "模拟", "S01"))
             self.assertIsNone(artifacts.find_case_dir(root, "实测", "S01", since=time.time() + 100))
+
+
+@unittest.skipUnless(_HAS_IMAGE_LIBS, "需要 Pillow 与 OpenCV 生成/渲染测量展示图")
+class MeasurementViewTest(unittest.TestCase):
+    """测量结果：交付目录不再当作“测量交付”图，改渲染带 Feret 标注的结果图。"""
+
+    def _add_measurement(self, run):
+        from PIL import Image, ImageDraw
+
+        operation = run / "workflow" / "ops" / "op1"
+        delivery = operation / "auto_measure" / "delivery"
+        crops = delivery / "crops"
+        crops.mkdir(parents=True, exist_ok=True)
+        crop = Image.new("RGB", (96, 64), (200, 210, 180))
+        ImageDraw.Draw(crop).ellipse((28, 12, 68, 52), fill=(240, 230, 120))
+        crop.save(crops / "cluster_crystal_view_01_01.png")
+        mask = Image.new("L", (96, 64), 0)
+        ImageDraw.Draw(mask).ellipse((28, 12, 68, 52), fill=255)
+        mask.save(delivery / "view_01__cluster_crystal__inst42.png")
+        (delivery / "view_01__measure_manifest.csv").write_text(
+            "instance_id,inst_mask,crop_id,feature_id\n"
+            "42,view_01__cluster_crystal__inst42.png,cluster_crystal_view_01_01,cluster_crystal\n",
+            encoding="utf-8")
+        measurement = operation / "auto_measure" / "measurement"
+        measurement.mkdir(parents=True, exist_ok=True)
+        (measurement / "result_measurements.jsonl").write_text(json.dumps({
+            "image_stem": "view_01", "instance_id": 42, "feature": "cluster_crystal",
+            "calibration_px_per_um": 10.0, "calibration_status": "ok",
+            "primary_dimension": "feret_max_um", "primary_value_um": 40.0,
+            "feret_max_um": 40.0, "feret_min_um": 20.0, "area_um2": 628.3,
+            "perimeter_um": 94.2, "skeleton_len_um": 38.0, "mean_width_um": 20.0,
+            "circularity": 0.89, "solidity": 0.95,
+            "feret_p1_px": [48, 14], "feret_p2_px": [48, 50],
+        }, ensure_ascii=False) + "\n", encoding="utf-8")
+        # 交付副本中的裁图与掩码属于重复文件，不应再单独展示。
+        copied = operation / "segmentation" / "masks" / "crops"
+        copied.mkdir(parents=True, exist_ok=True)
+        (copied / "cluster_crystal_view_01_01.png").write_bytes(
+            (crops / "cluster_crystal_view_01_01.png").read_bytes())
+
+    def test_measurement_overlay_and_table(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, run = _build_case(tmp)
+            self._add_measurement(run)
+            with mock.patch.object(measurements, "OVERLAY_ROOT", Path(tmp) / "overlays"):
+                view = artifacts.build_view(root)
+                stages = [image["stage"] for image in view["images"]]
+                self.assertNotIn("掩码裁图", stages)
+                self.assertNotIn("测量交付", stages)
+                self.assertNotIn("测量掩码", stages)
+                self.assertIn("测量结果", stages)
+                overlay = next(image for image in view["images"] if image["stage"] == "测量结果")
+                self.assertTrue(Path(overlay["path"]).is_file())
+                self.assertEqual(overlay["instance"], "cluster_crystal_view_01_01")
+            rows = view["measurements"]
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["instance_label"], "cluster_crystal_view_01_01")
+            self.assertAlmostEqual(rows[0]["feret_max_um"], 40.0)
+            text = presentation.measurements_markdown(rows)
+            self.assertIn("cluster_crystal", text)
+            self.assertIn("40.0", text)
+            self.assertIn("result_measurements.jsonl", text)
 
 
 class PendingActivityTest(unittest.TestCase):
