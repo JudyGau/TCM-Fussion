@@ -252,6 +252,39 @@ class MeasurementViewTest(unittest.TestCase):
             self.assertIn("result_measurements.jsonl", text)
 
 
+class GroupImagesTest(unittest.TestCase):
+    def test_group_images_by_operation_and_skip_pending(self):
+        def image(stage, operation, name, instance=None):
+            return {"key": f"{operation}/{name}", "stage": stage, "operation": operation,
+                    "name": name, "instance": instance}
+
+        key1 = "e93b78ce8e4752d6" + "0" * 48
+        key2 = "baa9e09413cb0fa8" + "0" * 48
+        key3 = "42ffb9a554b75dd7" + "0" * 48
+        images = [
+            image("检测裁图", "42ffb9a554b75dd7", "fiber_view_03_01.png"),
+            image("检测裁图", "baa9e09413cb0fa8", "fiber_view_02_01.png"),
+            image("检测裁图", "e93b78ce8e4752d6", "fiber_view_01_01.png"),
+            image("检测裁图", "e93b78ce8e4752d6", "fiber_view_01_02.png"),
+        ]
+        tools = [
+            {"key": key3, "status": "pending", "started_at": 1.0},
+            {"key": key1, "status": "done", "started_at": 2.0},
+            {"key": key2, "status": "done", "started_at": 3.0},
+        ]
+        groups = artifacts.group_images(images, tools)
+        self.assertEqual([(stage, len(rows)) for (stage, _), rows in groups],
+                         [("检测裁图", 2), ("检测裁图", 1)])
+        self.assertEqual([artifacts.view_label(rows) for _, rows in groups],
+                         ["view_01", "view_02"])
+        labels = artifacts.view_labels_by_operation(images)
+        self.assertEqual(labels["42ffb9a554b75dd7"], {"view_03"})
+        self.assertEqual(artifacts.operation_id(key1), "e93b78ce8e4752d6")
+        remaining = artifacts.group_images(images, tools,
+                                           {"e93b78ce8e4752d6/fiber_view_01_01.png"})
+        self.assertEqual([len(rows) for _, rows in remaining], [1, 1])
+
+
 class PendingActivityTest(unittest.TestCase):
     def test_pending_operation_gets_started_at(self):
         with tempfile.TemporaryDirectory() as tmp:

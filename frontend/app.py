@@ -153,25 +153,20 @@ async def _emit_new(view, state, pause=0.0):
         emitted.add(key)
         await settle()
 
+    operation_views = artifacts.view_labels_by_operation(view["images"])
+
     for tool in view["tools"]:
         key = f"tool:{tool.get('key')}"
         if key in emitted:
             continue
-        async with cl.Step(name=f"工具执行 · {tool.get('tool') or '未知'}", type="tool") as step:
+        labels = operation_views.get(artifacts.operation_id(tool.get("key")))
+        suffix = f" · {next(iter(labels))}" if labels and len(labels) == 1 else ""
+        async with cl.Step(name=f"工具执行 · {tool.get('tool') or '未知'}{suffix}", type="tool") as step:
             step.output = presentation.tool_markdown(tool)
         emitted.add(key)
         await settle()
 
-    groups, order = {}, []
-    for image in view["images"]:
-        if image["key"] in emitted:
-            continue
-        if image["stage"] not in groups:
-            groups[image["stage"]] = []
-            order.append(image["stage"])
-        groups[image["stage"]].append(image)
-    for stage in order:
-        rows = groups[stage]
+    for (stage, _operation), rows in artifacts.group_images(view["images"], view["tools"], emitted):
         for start in range(0, len(rows), 6):
             chunk = rows[start:start + 6]
             elements = []
@@ -179,7 +174,11 @@ async def _emit_new(view, state, pause=0.0):
                 emitted.add(image["key"])
                 if Path(image["path"]).is_file():
                     elements.append(cl.Image(path=image["path"], name=image["name"], display="inline"))
-            caption = f"**{stage}** · {len(rows)} 张"
+            caption = f"**{stage}**"
+            label = artifacts.view_label(chunk)
+            if label:
+                caption += f" · {label}"
+            caption += f" · {len(rows)} 张"
             if len(rows) > 6:
                 caption += f"（第 {start // 6 + 1} 组）"
             if elements:

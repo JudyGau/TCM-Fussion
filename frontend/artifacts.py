@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 
@@ -22,6 +23,8 @@ from frontend import measurements
 
 RUN_DIR_PREFIX = "fusion_"
 _IMAGE_LIMIT = 80
+_VIEW_PATTERN = re.compile(r"(view[-_]?\d+)", re.IGNORECASE)
+_OPERATION_ID_LENGTH = 16
 
 
 def read_json_safe(path):
@@ -300,6 +303,61 @@ def _image_row(path, stage, operation, instance=None):
         "operation": operation,
         "instance": instance,
     }
+
+
+def operation_id(key):
+    """``workflow/ops`` 目录名是 operations 键的前 16 位。"""
+    return str(key or "")[:_OPERATION_ID_LENGTH]
+
+
+def view_label(images):
+    """从文件名或实例名提取视野标签；同组内不一致时不标注。"""
+    labels = set()
+    for image in images:
+        for text in (image.get("name"), image.get("instance")):
+            match = _VIEW_PATTERN.search(str(text or ""))
+            if match:
+                labels.add(match.group(1).lower().replace("-", "_"))
+                break
+    return labels.pop() if len(labels) == 1 else ""
+
+
+def view_labels_by_operation(images):
+    """``operation`` → 该操作涉及的视野标签集合。"""
+    mapping = {}
+    for image in images:
+        label = view_label([image])
+        if label:
+            mapping.setdefault(operation_id(image.get("operation")), set()).add(label)
+    return mapping
+
+
+def group_images(images, tools, emitted=()):
+    """按 ``(阶段, 操作)`` 聚合待展示图片。
+
+    仍在 pending 的操作先不展示，避免同一次工具调用的图片被轮询拆成多组；
+    有对应工具开始时间时按其排序，保持与工具步骤一致。
+    """
+    emitted = set(emitted)
+    pending = {operation_id(row.get("key")) for row in tools if row.get("status") == "pending"}
+    groups, order = {}, []
+    for image in images:
+        if image.get("key") in emitted:
+            continue
+        if operation_id(image.get("operation")) in pending:
+            continue
+        key = (image.get("stage"), image.get("operation"))
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(image)
+    started = {operation_id(row.get("key")): row.get("started_at") for row in tools}
+    position = {key: index for index, key in enumerate(order)}
+    order.sort(key=lambda key: (
+        started.get(key[1]) if isinstance(started.get(key[1]), (int, float)) else float("inf"),
+        position[key],
+    ))
+    return [(key, groups[key]) for key in order]
 
 
 def load_report(case_root, run_dir=None):
