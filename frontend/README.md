@@ -19,7 +19,7 @@
 | `a_prediction.json` | 每视野候选榜，前端按标签跨视野等权平均 |
 | `agent_trace.json` | `phase=thought` 的思考文本、所选动作、停止原因、证据版本 |
 | `workflow/operations.json` + `workflow/action_timeline.json` | 工具执行终态与耗时 |
-| `workflow/ops/<op>/…` | 检测裁图、分割掩码/叠加图、测量结果叠加图与数值 |
+| `workflow/ops/<op>/…` | 检测裁图、补扫裁图、分割掩码/叠加图、测量结果叠加图与数值 |
 | `output.json` / `final_assessment.json` / `report.md` | 交付状态、候选对比、复核原因与报告正文 |
 
 上传阶段由前端写出与后端入口一致的 `input_proof.json`（`views` 顺序 + SHA256），

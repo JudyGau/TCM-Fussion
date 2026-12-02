@@ -193,6 +193,25 @@ def thoughts(run_dir):
     return rows, None
 
 
+def _scan_summary(run_dir, key):
+    """``feature_scan`` 的补扫摘要；缺失或半写时返回 ``None``。"""
+    path = Path(run_dir) / "workflow" / "ops" / operation_id(key) / "scan" / "scan_result.json"
+    data, _ = read_json_safe(path)
+    if not isinstance(data, dict):
+        return None
+    errors = data.get("errors") if isinstance(data.get("errors"), list) else []
+    return {
+        "feature_id": data.get("feature_id"),
+        "count": data.get("count"),
+        "tiles": len(data.get("tiles") or []),
+        "planned_tiles": len(data.get("planned_tiles") or []),
+        "partial": data.get("partial"),
+        "errors": errors,
+        "pilot": data.get("pilot"),
+        "stopped": data.get("stopped"),
+    }
+
+
 def tools(run_dir):
     """工具执行：``workflow/operations.json`` 的阶段终态，耗时取自时间线。
 
@@ -249,6 +268,8 @@ def tools(run_dir):
             "started_at": started,
             "ended_at": ended_value,
             "elapsed_seconds": elapsed,
+            "scan": (_scan_summary(run_dir, key)
+                     if entry.get("tool") == "feature_scan" else None),
         })
     rows.sort(key=lambda row: (
         row["started_at"] if isinstance(row["started_at"], (int, float)) else float("inf"),
@@ -274,6 +295,7 @@ def scan_images(run_dir, limit=_IMAGE_LIMIT, measurement_rows=None):
         for pattern, stage in (
             ("detection/crops/*.png", "检测裁图"),
             ("crops/*.png", "裁图"),
+            ("scan/crops/*.png", "补扫裁图"),
         ):
             for path in sorted(operation.glob(pattern)):
                 if path.is_file():

@@ -95,6 +95,22 @@ def tool_markdown(tool):
         lines.append(f"- 耗时：{tool['elapsed_seconds']} 秒")
     if tool.get("evidence_version"):
         lines.append(f"- 证据版本：`{str(tool['evidence_version'])[:12]}`")
+    scan = tool.get("scan")
+    if isinstance(scan, dict):
+        lines.append(f"- 补扫特征：`{scan.get('feature_id') or '未知'}`")
+        lines.append(f"- 扫描分块：{scan.get('tiles') or 0}/{scan.get('planned_tiles') or 0} 块")
+        count = scan.get("count")
+        lines.append(f"- 找到候选：{count if count is not None else '—'} 个")
+        if scan.get("partial"):
+            lines.append("- 部分完成：是")
+        if scan.get("stopped"):
+            lines.append(f"- 停止原因：{scan['stopped']}")
+        errors = scan.get("errors") or []
+        if errors:
+            details = "；".join(f"tile {row.get('tile')}: {row.get('error')}" for row in errors[:3])
+            suffix = f"；另 {len(errors) - 3} 项" if len(errors) > 3 else ""
+            lines.append(f"- 分块错误：{len(errors)} 项（{details}{suffix}）")
+        lines += ["", "> 补扫为空或部分失败不等同于标本中不存在该特征。"]
     return "\n".join(lines)
 
 

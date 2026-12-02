@@ -307,6 +307,39 @@ class GroupImagesTest(unittest.TestCase):
         self.assertEqual([len(rows) for _, rows in remaining], [1, 1])
 
 
+class FeatureScanTest(unittest.TestCase):
+    def test_scan_summary_and_crops(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, run = _build_case(tmp)
+            key = "0123456789abcdef" + "0" * 48
+            _write(run / "workflow" / "operations.json", {"entries": {
+                "op1": {"action_id": "a1", "tool": "detect_fov_initial", "status": "done",
+                        "accepted": True, "evidence_version": "v1", "ended_at": 100.0},
+                "0123456789abcdef": {"action_id": "a2", "tool": "feature_scan",
+                                     "status": "done", "accepted": True,
+                                     "evidence_version": "v2", "ended_at": 120.0},
+            }})
+            scan = run / "workflow" / "ops" / "0123456789abcdef" / "scan"
+            (scan / "crops").mkdir(parents=True)
+            (scan / "crops" / "needle_crystal_view_01_glm1_01.png").write_bytes(b"png")
+            _write(scan / "scan_result.json", {
+                "feature_id": "needle_crystal", "count": 1,
+                "tiles": [[0, 0, 10, 10]], "planned_tiles": [[0, 0, 10, 10]],
+                "partial": True, "errors": [{"tile": 0, "error": "预算错误"}],
+            })
+            view = artifacts.build_view(root)
+            tool = next(row for row in view["tools"] if row["tool"] == "feature_scan")
+            self.assertEqual(tool["scan"]["count"], 1)
+            self.assertEqual(tool["scan"]["tiles"], 1)
+            self.assertTrue(tool["scan"]["partial"])
+            self.assertTrue(any(image["stage"] == "补扫裁图" for image in view["images"]))
+            text = presentation.tool_markdown(tool)
+            self.assertIn("补扫特征：`needle_crystal`", text)
+            self.assertIn("找到候选：1 个", text)
+            self.assertIn("分块错误：1 项", text)
+            self.assertIn("不等同于标本中不存在", text)
+
+
 class EventTimelineTest(unittest.TestCase):
     def test_thought_then_tool_then_next_thought(self):
         thoughts = [
