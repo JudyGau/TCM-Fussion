@@ -1,0 +1,229 @@
+# -*- coding: utf-8 -*-
+"""前端解析层与清单生成的离线回归。
+
+不依赖 Chainlit，也不调用后端模型：用临时目录构造最小 case 产物，验证
+半写容忍、阶段事件汇总、报告映射与上传清单格式。
+"""
+import json
+import os
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from frontend import artifacts, inputs, presentation
+from frontend.runner import BackendRunner, bootstrap_code, parse_cli_payload
+
+
+def _write(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(payload, str):
+        path.write_text(payload, encoding="utf-8")
+    else:
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+
+def _build_case(root):
+    """构造一份最小但完整的 case 目录，字段名与真实产物一致。"""
+    root = Path(root)
+    _write(root / "interface_status.json", {
+        "schema": "multi-view-interface/v1", "dry_run": False, "kind": "实测",
+        "subject": "S01", "purpose": "测试", "view_count": 2,
+        "started_at": "2026-11-22T23:03:05+08:00", "stage": "done", "status": "completed",
+    })
+    run = root / "runs" / "fusion_unittest"
+    _write(run / "a_prediction.json", {
+        "status": "ok",
+        "ranking": [],
+        "view_predictions": [
+            {"ranking": [{"label": "白芍", "probability": 0.9}, {"label": "苍术", "probability": 0.1}]},
+            {"ranking": [{"label": "白芍", "probability": 0.7}, {"label": "苍术", "probability": 0.3}]},
+        ],
+    })
+    _write(run / "agent_trace.json", {
+        "events": [
+            {"phase": "planning_menu"},
+            {"phase": "thought", "decision_summary": "先做初检，再决定分割对象",
+             "tool": "detect_fov_initial", "action_id": "a1", "decision_source": "model",
+             "execution_choice": {"kind": "action"},
+             "stop_advisory": {"recommend": "continue"}, "usage": {"total_tokens": 1000}},
+        ],
+        "planning_requests": 1, "observation_requests": 0, "steps": 1,
+        "evidence_digest": "abcdef0123456789", "stop_reason": "planner_request_review",
+    })
+    _write(run / "workflow" / "operations.json", {"entries": {
+        # operations 记录的是选择哈希，时间线用语义动作键；两者不相等是真实情况。
+        "op1": {"action_id": "selection-hash", "tool": "detect_fov_initial", "status": "done",
+                "accepted": True, "evidence_version": "v1", "ended_at": 100.0},
+    }})
+    _write(run / "workflow" / "action_timeline.json", {"actions": {
+        "detect_fov_initial|img_1": {"action_id": "detect_fov_initial|img_1",
+                                     "tool": "detect_fov_initial",
+                                     "started_at": 90.0, "ended_at": 100.01},
+    }})
+    (run / "workflow" / "ops" / "op1" / "detection" / "crops").mkdir(parents=True)
+    (run / "workflow" / "ops" / "op1" / "detection" / "crops" / "cluster_crystal_view_01_01.png").write_bytes(b"png")
+    (run / "workflow" / "ops" / "op1" / "segmentation" / "igm" / "inst01").mkdir(parents=True)
+    (run / "workflow" / "ops" / "op1" / "segmentation" / "igm" / "inst01" / "mask.png").write_bytes(b"png")
+    _write(run / "output.json", {
+        "schema": "diagnosis-output/v2", "rule_score_version": "b-rule/4",
+        "status": "tentative",
+        "top_candidate": {"id": "白芍", "display": "白芍", "a_probability": 0.8,
+                          "rule_score": 0.8, "fused_score": 0.8, "support_count": 1},
+        "alternatives": [{"id": "G1", "display": "赤芍 / 牡丹皮",
+                          "rule_score": 0.48, "fused_score": 0.24}],
+        "fusion_ranking": [{"id": "白芍", "score": 0.8}, {"id": "G1", "score": 0.24}],
+        "review_required": True, "missing_required": [],
+        "audit": {"rule_verdict": "confirmed"},
+    })
+    _write(run / "final_assessment.json", {
+        "stop_reason": "planner_request_review",
+        "termination": {"route": "planner_request_review"},
+        "review_reasons": ["FORMAL_REQUIRES_REVIEW", "INSUFFICIENT_FEATURE_TYPES"],
+    })
+    _write(run / "report.md", "# 报告\n\n- 裁决：confirmed\n")
+    return root, run
+
+
+class ManifestTest(unittest.TestCase):
+    def test_stage_uploads_renames_and_hashes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "a.png"
+            first.write_bytes(b"alpha")
+            second = root / "b.jpg"
+            second.write_bytes(b"beta")
+            rows = inputs.stage_uploads([("a.png", first), ("b.jpg", second)], root / "in")
+            self.assertEqual([row["view"] for row in rows], ["view_01.png", "view_02.jpg"])
+            proof = json.loads((root / "in" / "input_proof.json").read_text(encoding="utf-8"))
+            self.assertEqual([row["view"] for row in proof["views"]], ["view_01.png", "view_02.jpg"])
+            self.assertEqual(proof["views"][0]["sha256"], inputs.file_hash(first))
+            self.assertTrue((root / "in" / "view_01.png").is_file())
+
+    def test_duplicate_content_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            first = root / "a.png"
+            first.write_bytes(b"same")
+            second = root / "b.png"
+            second.write_bytes(b"same")
+            with self.assertRaises(inputs.InputError):
+                inputs.stage_uploads([("a.png", first), ("b.png", second)], root / "in")
+
+    def test_validate_selection_and_tag(self):
+        self.assertEqual(inputs.validate_selection([]), ["至少需要 1 张图片"])
+        self.assertTrue(inputs.validate_selection(["a.txt"]))
+        self.assertFalse(inputs.validate_selection(["a.PNG", "b.jpeg"]))
+        self.assertIsNone(inputs.validate_tag("测试对象", "S03"))
+        self.assertIsNone(inputs.validate_tag("测试对象", "白芍-01"))
+        self.assertIsNotNone(inputs.validate_tag("测试对象", "含 空格"))
+        self.assertIsNotNone(inputs.validate_tag("测试对象", "x" * 17))
+
+
+class BuildViewTest(unittest.TestCase):
+    def test_view_aggregates_stages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, run = _build_case(tmp)
+            view = artifacts.build_view(root)
+            self.assertEqual(view["case"]["status"], "completed")
+            self.assertEqual(view["candidates"][0]["label"], "白芍")
+            self.assertAlmostEqual(view["candidates"][0]["probability"], 0.8, places=6)
+            self.assertEqual(len(view["thoughts"]), 1)
+            self.assertIn("先做初检", view["thoughts"][0]["text"])
+            self.assertEqual(view["tools"][0]["tool"], "detect_fov_initial")
+            self.assertEqual(view["tools"][0]["elapsed_seconds"], 10.01)
+            self.assertEqual(len(view["images"]), 2)
+            stages = {image["stage"] for image in view["images"]}
+            self.assertEqual(stages, {"检测裁图", "分割掩码"})
+            self.assertEqual(view["run_dir"], str(run.resolve()))
+            self.assertEqual(view["stop_reason"], "planner_request_review")
+            self.assertEqual(view["counters"]["planning_requests"], 1)
+
+    def test_report_mapping(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = _build_case(tmp)
+            report = artifacts.build_view(root)["report"]
+            self.assertTrue(report["available"])
+            self.assertEqual(report["status"], "tentative")
+            self.assertEqual(report["top_candidate"]["display"], "白芍")
+            self.assertEqual([row["id"] for row in report["rows"]], ["白芍", "G1"])
+            self.assertTrue(report["review_required"])
+            self.assertIn("FORMAL_REQUIRES_REVIEW", report["review_reasons"])
+            self.assertEqual(report["rule_verdict"], "confirmed")
+            self.assertIn("# 报告", report["report_md"])
+
+    def test_half_written_json_is_tolerated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, run = _build_case(tmp)
+            (run / "agent_trace.json").write_text('{"events": [', encoding="utf-8")
+            view = artifacts.build_view(root)
+            self.assertEqual(view["thoughts"], [])
+            self.assertTrue(any("agent_trace.json" in item for item in view["errors"]))
+            self.assertTrue(view["report"]["available"])
+
+    def test_resolve_case_root(self):
+        case = Path("/tmp/运行结果/实测S01_11月22日23时03分05秒")
+        self.assertEqual(artifacts.resolve_case_root(case / "runs" / "fusion_ab"), case)
+        self.assertEqual(artifacts.resolve_case_root(case), case)
+
+    def test_find_case_dir_filters_by_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case = root / "实测S01_11月22日23时03分05秒"
+            case.mkdir()
+            os.utime(case, (time.time(), time.time()))
+            self.assertEqual(artifacts.find_case_dir(root, "实测", "S01"), case)
+            self.assertIsNone(artifacts.find_case_dir(root, "模拟", "S01"))
+            self.assertIsNone(artifacts.find_case_dir(root, "实测", "S01", since=time.time() + 100))
+
+
+class PresentationTest(unittest.TestCase):
+    def test_report_markdown_contains_delivery_and_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = _build_case(tmp)
+            text = presentation.report_markdown(artifacts.build_view(root))
+            self.assertIn("tentative（暂定，需复核）", text)
+            self.assertIn("白芍", text)
+            self.assertIn("| 候选 | 角色 |", text)
+            self.assertIn("FORMAL_REQUIRES_REVIEW", text)
+            self.assertIn("不是校准正确率", text)
+            self.assertIn("# 报告", text)
+
+    def test_status_and_doctor_markdown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = _build_case(tmp)
+            text = presentation.status_markdown(artifacts.build_view(root), 12.6, running=False)
+            self.assertIn("completed", text)
+            self.assertIn("样品 S01", text)
+        doctor = {"ready": False, "checks": [{"name": "LangGraph", "ok": False, "detail": "缺失"}],
+                  "note": "预检说明"}
+        text = presentation.doctor_markdown(doctor)
+        self.assertIn("未通过", text)
+        self.assertIn("LangGraph", text)
+
+
+class RunnerTest(unittest.TestCase):
+    def test_build_command_keeps_backend_contract(self):
+        runner = BackendRunner(
+            project_root=Path("/project"), agent_python="/py/bin/python",
+            a_python="/vision/bin/python", output_root="/out", source_dir="/src",
+            subject="S01", purpose="显微鉴别")
+        command = runner.build_command(dry_run=True)
+        self.assertIn(bootstrap_code("/project"), command)
+        self.assertEqual(command[4], bootstrap_code("/project"))
+        self.assertEqual(command[5], "multi-view")
+        self.assertIn("--a-python", command)
+        self.assertIn("/vision/bin/python", command)
+        self.assertEqual(command[-1], "--dry-run")
+        self.assertNotIn("--dry-run", runner.build_command(dry_run=False))
+        self.assertIn("TCM_FUSION_ROOT", runner.build_env())
+
+    def test_parse_cli_payload_takes_last_directory_json(self):
+        text = ('warning\n{"status": "prepared"}\n'
+                '{"directory": "/tmp/模拟S01", "dry_run": true}\n')
+        self.assertEqual(parse_cli_payload(text)["directory"], "/tmp/模拟S01")
+        self.assertIsNone(parse_cli_payload("no json here"))
+
+
+if __name__ == "__main__":
+    unittest.main()

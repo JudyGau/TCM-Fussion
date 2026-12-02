@@ -13,6 +13,14 @@ __pycache__/
 /results/
 /manifest.csv
 
+# 前端上传暂存与 Chainlit 运行时缓存（.chainlit/config.toml 纳入版本管理）
+/frontend_runtime/
+/.chainlit/.files/
+/.chainlit/translations/
+/.files/
+# Chainlit 首次启动自动生成的欢迎页（前端说明已由对话消息提供）
+/chainlit.md
+
 yolo-results/*
 !yolo-results/README.md
 

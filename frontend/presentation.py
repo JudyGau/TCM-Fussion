@@ -1,0 +1,196 @@
+"""无框架依赖的 Markdown 渲染，便于单元测试与复用。
+
+Chainlit 只负责把这里的文本放进消息或 Step；口径提示与后端文档保持一致，
+不把融合分表述为准确率。
+"""
+from __future__ import annotations
+
+STATUS_LABELS = {
+    "confirmed": "confirmed（确认到单一药材）",
+    "probable": "probable（倾向单一药材）",
+    "group_level": "group_level（结论到药材组）",
+    "tentative": "tentative（暂定，需复核）",
+    "undetermined": "undetermined（未能交付首选，需复核）",
+}
+
+RUN_STAGE_LABELS = {
+    "copying": "复制原图",
+    "doctor": "环境预检",
+    "pipeline": "鉴别执行",
+    "done": "已完成",
+    "prepared": "预检完成",
+}
+
+
+def fmt(value, digits=4):
+    if value is None:
+        return "—"
+    if isinstance(value, (int, float)):
+        if digits == 0:
+            return str(int(value))
+        return f"{value:.{digits}f}"
+    return str(value)
+
+
+def status_label(status):
+    if status is None:
+        return "未知"
+    return STATUS_LABELS.get(status, str(status))
+
+
+def intro_markdown():
+    return (
+        "### 中药材显微图像鉴别\n\n"
+        "上传**同一样品**的一张或多张显微图，系统按样品创建独立 case，先做预检，"
+        "再执行 ReAct 调查。界面会依次展示：A 三模型候选提名、规划思考、工具执行、"
+        "推理中间图片（裁图/掩码/测量交付图）与最终判别报告。\n\n"
+        "- 上传顺序即视野顺序；图片内容不能重复。\n"
+        "- 任务运行中可随时点击“停止任务”。\n"
+        "- 也可从下方选择一个历史运行进行只读回放（不调用模型，不产生费用）。"
+    )
+
+
+def manifest_markdown(rows, upload_dir):
+    lines = ["### 已接收图像", "", "| 序号 | 视图 | 原文件名 | SHA256（前 12 位） |", "| --- | --- | --- | --- |"]
+    for row in rows:
+        lines.append(f"| {row['index']} | `{row['view']}` | {row['name']} | `{row['sha256'][:12]}` |")
+    lines += ["", f"源目录：`{upload_dir}`"]
+    return "\n".join(lines)
+
+
+def candidates_markdown(rows):
+    if not rows:
+        return "尚无 A 候选提名结果。"
+    lines = ["| 排名 | 标签 | 平均概率 | 参与视野数 |", "| --- | --- | --- | --- |"]
+    for index, row in enumerate(rows, 1):
+        lines.append(f"| {index} | {row.get('label')} | {fmt(row.get('probability'))} | {row.get('views', 1)} |")
+    lines += ["", "> 同一视野内先按标签平均三模型概率，再跨视野等权平均。"]
+    return "\n".join(lines)
+
+
+def thought_markdown(thought):
+    parts = [thought.get("text") or "（本轮无文本）"]
+    meta = []
+    if thought.get("tool"):
+        meta.append(f"动作：{thought['tool']}")
+    if thought.get("execution_kind"):
+        meta.append(f"选择：{thought['execution_kind']}")
+    if thought.get("decision_source"):
+        meta.append(f"来源：{thought['decision_source']}")
+    if thought.get("stop_advisory"):
+        meta.append(f"停止建议：{thought['stop_advisory']}")
+    if thought.get("total_tokens") is not None:
+        meta.append(f"tokens：{thought['total_tokens']}")
+    if meta:
+        parts.append("---")
+        parts.append(" · ".join(meta))
+    return "\n\n".join(parts)
+
+
+def tool_markdown(tool):
+    accepted = tool.get("accepted")
+    accepted_text = "已接纳" if accepted else ("未接纳" if accepted is False else "未标记")
+    lines = [f"- 状态：{tool.get('status') or '未知'}（{accepted_text}）"]
+    if tool.get("elapsed_seconds") is not None:
+        lines.append(f"- 耗时：{tool['elapsed_seconds']} 秒")
+    if tool.get("evidence_version"):
+        lines.append(f"- 证据版本：`{str(tool['evidence_version'])[:12]}`")
+    return "\n".join(lines)
+
+
+def image_caption(image):
+    suffix = f" · {image['instance']}" if image.get("instance") else ""
+    return f"{image.get('stage') or '图片'} · `{image.get('name')}`{suffix}"
+
+
+def status_markdown(view, elapsed_seconds, running):
+    view = view or {}
+    case = view.get("case") or {}
+    counters = view.get("counters") or {}
+    status = case.get("status")
+    if status is None:
+        status_text = "运行中（等待 case 目录）" if running else "未知"
+    else:
+        status_text = str(status)
+    stage = case.get("stage")
+    if stage:
+        status_text += f"（{RUN_STAGE_LABELS.get(stage, stage)}）"
+    lines = [f"**任务状态**：{status_text} ｜ 已运行 {int(elapsed_seconds)} 秒"]
+    meta = []
+    if case.get("subject"):
+        meta.append(f"样品 {case['subject']}")
+    if case.get("purpose"):
+        meta.append(str(case["purpose"]))
+    if case.get("view_count"):
+        meta.append(f"{case['view_count']} 张视野")
+    if meta:
+        lines.append(" · ".join(meta))
+    parts = []
+    if counters.get("planning_requests") is not None:
+        parts.append(f"规划 {counters['planning_requests']} 次")
+    if view.get("tools"):
+        parts.append(f"工具 {len(view['tools'])} 次")
+    if counters.get("observation_requests") is not None:
+        parts.append(f"观察 {counters['observation_requests']} 次")
+    if parts:
+        lines.append(" · ".join(parts))
+    if view.get("evidence_digest"):
+        lines.append(f"当前证据版本：`{str(view['evidence_digest'])[:12]}`")
+    if case.get("error_code"):
+        lines.append(f"错误码：`{case['error_code']}`")
+    if view.get("errors"):
+        lines.append("解析提示：" + "；".join(str(item) for item in view["errors"][:3]))
+    return "\n\n".join(lines)
+
+
+def doctor_markdown(doctor):
+    if not isinstance(doctor, dict):
+        return "**预检结果**：报告不可用。"
+    checks = [row for row in (doctor.get("checks") or []) if isinstance(row, dict)]
+    failed = [row for row in checks if not row.get("ok")]
+    lines = [f"**预检结果**：{'通过' if doctor.get('ready') else '未通过'}"
+             f"（{len(checks)} 项检查，{len(failed)} 项失败）"]
+    for row in failed[:8]:
+        lines.append(f"- {row.get('name')}：{row.get('detail')}")
+    if doctor.get("note"):
+        lines.append(f"> {doctor['note']}")
+    return "\n".join(lines)
+
+
+def report_markdown(view):
+    report = (view or {}).get("report")
+    if not isinstance(report, dict) or not report.get("available"):
+        return "### 判别报告\n\n尚未生成判别报告。"
+    lines = ["### 判别报告", ""]
+    top = report.get("top_candidate") or {}
+    lines.append(f"**交付状态**：{status_label(report.get('status'))}")
+    if top.get("id"):
+        lines.append(f"**首选候选**：{top.get('display') or top['id']}")
+    if report.get("rule_verdict"):
+        lines.append(f"**规则裁决**：{report['rule_verdict']}")
+    if report.get("stop_reason"):
+        lines.append(f"**停止原因**：{report['stop_reason']}")
+    if report.get("rule_score_version"):
+        lines.append(f"**计分版本**：`{report['rule_score_version']}`")
+    if report.get("review_required"):
+        reasons = "、".join(str(item) for item in (report.get("review_reasons") or [])) or "未列明"
+        lines.append(f"**需要复核**：是（{reasons}）")
+    else:
+        lines.append("**需要复核**：否")
+    if report.get("missing_required"):
+        lines.append("**缺失必需判据**：" + "、".join(str(item) for item in report["missing_required"]))
+    rows = report.get("rows") or []
+    if rows:
+        lines += ["", "| 候选 | 角色 | A 先验 | B 规则分 | 融合分 | 支持特征数 |",
+                  "| --- | --- | --- | --- | --- | --- |"]
+        for row in rows:
+            lines.append(
+                f"| {row.get('display') or row.get('id') or '—'} | {row.get('role') or '—'} "
+                f"| {fmt(row.get('a_probability'))} | {fmt(row.get('rule_score'))} "
+                f"| {fmt(row.get('fused_score'))} | {fmt(row.get('support_count'), 0)} |")
+    lines += ["", "> 分数口径：`rule_score` 为正式证据分，`fused_score = A 权重×A + B 权重×B`，"
+                  "不是校准正确率；交付仍需结合复核标记阅读。"]
+    narrative = report.get("report_md")
+    if narrative:
+        lines += ["", "---", "", narrative.strip()]
+    return "\n".join(lines)

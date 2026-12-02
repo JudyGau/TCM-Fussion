@@ -1,0 +1,495 @@
+"""Chainlit 入口：上传显微图 → 预检 → 实跑 → 轮询渲染 → 判别报告。
+
+用法（在项目根执行）::
+
+    chainlit run frontend/app.py -w
+
+前端只读后端产物并调用 ``multi-view`` 命令行，不修改推理、计分与证据机制。
+运行中的取消只终止前端持有的子进程进程树；case 终态由后端自行记录。
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import sys
+import time
+import uuid
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import chainlit as cl
+
+from frontend import artifacts, inputs, presentation
+from frontend.runner import BackendRunner, parse_cli_payload
+
+try:  # 项目根即 paths 模块所在目录；导入失败也不影响只读回放。
+    import paths
+except Exception:  # noqa: BLE001 - 前端不依赖后端可导入性
+    paths = None
+
+PROJECT_ROOT = Path(getattr(paths, "PROJECT_ROOT", str(ROOT))).resolve()
+DEFAULT_OUTPUT_ROOT = Path(getattr(paths, "RUN_RESULTS", str(PROJECT_ROOT / "运行结果"))).resolve()
+UPLOAD_ROOT = PROJECT_ROOT / "frontend_runtime" / "uploads"
+POLL_SECONDS = 2.0
+STATUS_UPDATE_SECONDS = 4.0
+MAX_FILES = 10
+MAX_SIZE_MB = 25
+DRY_RUN_TIMEOUT = 600.0
+DEFAULT_RUN_TIMEOUT = 3600.0
+DEFAULT_SETTINGS = {
+    "a_python": os.environ.get("TCM_A_PYTHON", ""),
+    "agent_python": sys.executable,
+    "output_root": str(DEFAULT_OUTPUT_ROOT),
+    "run_timeout": str(int(DEFAULT_RUN_TIMEOUT)),
+}
+
+
+def _resolve(value):
+    """空值返回 ``None``；相对路径按项目根解析（与后端 ``project_path`` 一致）。"""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    path = Path(text).expanduser()
+    return path if path.is_absolute() else (PROJECT_ROOT / path)
+
+
+def _settings():
+    value = cl.user_session.get("settings")
+    if not isinstance(value, dict):
+        value = dict(DEFAULT_SETTINGS)
+        cl.user_session.set("settings", value)
+    return value
+
+
+def _state():
+    value = cl.user_session.get("state")
+    if not isinstance(value, dict):
+        value = {"emitted": set(), "running": False, "cancelled": False,
+                 "runner": None, "case_root": None}
+        cl.user_session.set("state", value)
+    return value
+
+
+def _output_root():
+    return _resolve(_settings().get("output_root")) or DEFAULT_OUTPUT_ROOT
+
+
+def _existing_cases(output_root, kind, subject):
+    """记录启动前已存在的同名 case，避免把上一次的目录当成本次结果。"""
+    root = Path(output_root)
+    if not root.is_dir():
+        return set()
+    prefix = f"{kind}{subject}_"
+    return {item.name for item in root.iterdir() if item.is_dir() and item.name.startswith(prefix)}
+
+
+def _action(name, payload, label):
+    return cl.Action(name=name, payload=payload, label=label)
+
+
+def _answer(result):
+    if not result:
+        return ""
+    if isinstance(result, dict):
+        return str(result.get("output") or "").strip()
+    return str(getattr(result, "output", "") or "").strip()
+
+
+async def _emit_new(view, state, pause=0.0):
+    """只追加尚未展示的步骤与图片，不重排既有内容。"""
+    emitted = state["emitted"]
+
+    async def settle():
+        if pause:
+            await asyncio.sleep(pause)
+
+    if view["candidates"] and "candidates" not in emitted:
+        async with cl.Step(name="候选提名 · A 三模型整图", type="retrieval") as step:
+            step.output = presentation.candidates_markdown(view["candidates"])
+        emitted.add("candidates")
+        await settle()
+
+    for thought in view["thoughts"]:
+        key = f"thought:{thought['index']}"
+        if key in emitted:
+            continue
+        async with cl.Step(name=f"规划思考 · 第 {thought['index']} 轮", type="llm") as step:
+            step.output = presentation.thought_markdown(thought)
+        emitted.add(key)
+        await settle()
+
+    for tool in view["tools"]:
+        key = f"tool:{tool.get('key')}"
+        if key in emitted:
+            continue
+        async with cl.Step(name=f"工具执行 · {tool.get('tool') or '未知'}", type="tool") as step:
+            step.output = presentation.tool_markdown(tool)
+        emitted.add(key)
+        await settle()
+
+    groups, order = {}, []
+    for image in view["images"]:
+        if image["key"] in emitted:
+            continue
+        if image["stage"] not in groups:
+            groups[image["stage"]] = []
+            order.append(image["stage"])
+        groups[image["stage"]].append(image)
+    for stage in order:
+        rows = groups[stage]
+        for start in range(0, len(rows), 6):
+            chunk = rows[start:start + 6]
+            elements = []
+            for image in chunk:
+                emitted.add(image["key"])
+                if Path(image["path"]).is_file():
+                    elements.append(cl.Image(path=image["path"], name=image["name"], display="inline"))
+            caption = f"**{stage}** · {len(rows)} 张"
+            if len(rows) > 6:
+                caption += f"（第 {start // 6 + 1} 组）"
+            if elements:
+                await cl.Message(content=caption, elements=elements).send()
+            await settle()
+
+
+async def _render_case(case_root, state, pause=0.0):
+    view = artifacts.build_view(case_root)
+    await _emit_new(view, state, pause=pause)
+    if "report" not in state["emitted"]:
+        report = view.get("report")
+        if isinstance(report, dict) and report.get("available"):
+            await cl.Message(content=presentation.report_markdown(view)).send()
+            state["emitted"].add("report")
+    return view
+
+
+async def _send_replay_actions():
+    root = _output_root()
+    cases = artifacts.list_completed_cases(root, limit=8)
+    if not cases:
+        await cl.Message(content=f"输出根 `{root}` 暂无已完成的历史运行，上传图片即可开始。").send()
+        return
+    actions = [_action("replay_case", {"path": row["path"]}, row["name"]) for row in cases]
+    await cl.Message(content="选择一个历史运行进行只读回放（不调用模型、不产生费用）：",
+                     actions=actions).send()
+
+
+async def _start_chat_settings():
+    try:
+        await cl.ChatSettings([
+            cl.input_widget.TextInput(id="a_python", label="A 解释器（--a-python，必填）",
+                                      initial=DEFAULT_SETTINGS["a_python"],
+                                      placeholder="如 .venv/vision/bin/python"),
+            cl.input_widget.TextInput(id="agent_python", label="后端解释器（运行 multi-view）",
+                                      initial=DEFAULT_SETTINGS["agent_python"]),
+            cl.input_widget.TextInput(id="output_root", label="输出根目录",
+                                      initial=DEFAULT_SETTINGS["output_root"]),
+            cl.input_widget.TextInput(id="run_timeout", label="单任务超时（秒）",
+                                      initial=DEFAULT_SETTINGS["run_timeout"]),
+        ]).send()
+    except Exception:  # noqa: BLE001 - 设置面板不可用时改由提问获取
+        pass
+
+
+@cl.on_chat_start
+async def on_chat_start():
+    cl.user_session.set("settings", dict(DEFAULT_SETTINGS))
+    _state()
+    await cl.Message(content=presentation.intro_markdown()).send()
+    await _start_chat_settings()
+    await _send_replay_actions()
+
+
+@cl.on_settings_update
+async def on_settings_update(settings):
+    current = _settings()
+    for key in ("a_python", "agent_python", "output_root", "run_timeout"):
+        if key in settings and settings[key] is not None:
+            current[key] = str(settings[key]).strip()
+    cl.user_session.set("settings", current)
+
+
+@cl.on_chat_end
+async def on_chat_end():
+    try:
+        state = cl.user_session.get("state") or {}
+        runner = state.get("runner") if isinstance(state, dict) else None
+        if runner is not None:
+            await runner.terminate()
+    except Exception:  # noqa: BLE001 - 会话关闭时尽力清理
+        pass
+
+
+@cl.action_callback("replay_case")
+async def on_replay(action):
+    payload = action.payload if isinstance(action.payload, dict) else {}
+    target = payload.get("path")
+    root = _output_root()
+    try:
+        case_root = Path(str(target)).resolve()
+        case_root.relative_to(root.resolve())
+    except (TypeError, ValueError, OSError):
+        await cl.Message(content="该路径不在输出根内，已拒绝回放。").send()
+        return
+    if not case_root.is_dir():
+        await cl.Message(content="目录不存在，可能已被移动或删除。").send()
+        return
+    state = _state()
+    if state.get("running"):
+        await cl.Message(content="当前有任务在运行，请完成或停止后再回放。").send()
+        return
+    state["emitted"] = set()
+    await cl.Message(content=f"回放模式：`{case_root.name}`（只读，不调用模型）").send()
+    view = await _render_case(case_root, state, pause=0.02)
+    if not (view.get("report") or {}).get("available"):
+        await cl.Message(content="该运行尚未生成判别报告，已展示现有推理过程。").send()
+
+
+@cl.action_callback("stop_run")
+async def on_stop(action):
+    state = _state()
+    state["cancelled"] = True
+    runner = state.get("runner")
+    if runner is not None:
+        await runner.terminate()
+    await cl.Message(content="已请求停止任务，等待进程退出…").send()
+
+
+@cl.on_message
+async def on_message(message: cl.Message):
+    state = _state()
+    if state.get("running"):
+        await cl.Message(content="已有任务在运行，请先停止或等待完成。").send()
+        return
+    state.update({"running": True, "cancelled": False, "emitted": set(),
+                  "runner": None, "case_root": None})
+    try:
+        await _start_flow(state)
+    except Exception as exc:  # noqa: BLE001 - 前端异常不应悬挂任务状态
+        await cl.Message(content=f"前端处理异常：{type(exc).__name__}: {exc}").send()
+    finally:
+        state["running"] = False
+        state["runner"] = None
+
+
+async def _start_flow(state):
+    files = await cl.AskFileMessage(
+        content="请上传同一样品的显微图像（可多张；上传顺序即视野顺序）",
+        accept=["image/jpeg", "image/png", "image/tiff", "image/bmp"],
+        max_files=MAX_FILES,
+        max_size_mb=MAX_SIZE_MB,
+        timeout=600,
+    ).send()
+    if not files:
+        await cl.Message(content="未收到图片，已取消本次任务。").send()
+        return
+
+    sources = [(item.name, Path(item.path)) for item in files]
+    errors = inputs.validate_selection([name for name, _ in sources])
+    if errors:
+        await cl.Message(content="上传校验失败：\n" + "\n".join(f"- {item}" for item in errors)).send()
+        return
+
+    subject = await _ask_tag("样品代号（1-16 位中文/字母/数字/连字符，如 S03）", "测试对象")
+    if subject is None:
+        return
+    purpose = await _ask_purpose()
+
+    config = await _resolve_config()
+    if config is None:
+        return
+
+    upload_dir = UPLOAD_ROOT / f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
+    try:
+        rows = inputs.stage_uploads(sources, upload_dir)
+    except inputs.InputError as exc:
+        await cl.Message(content=f"上传处理失败：{exc}").send()
+        return
+    await cl.Message(
+        content=presentation.manifest_markdown(rows, upload_dir),
+        elements=[cl.Image(path=str(upload_dir / row["view"]), name=row["view"], display="inline")
+                  for row in rows],
+    ).send()
+
+    runner = BackendRunner(
+        project_root=PROJECT_ROOT,
+        agent_python=config["agent_python"],
+        a_python=config["a_python"],
+        output_root=config["output_root"],
+        source_dir=upload_dir,
+        subject=subject,
+        purpose=purpose,
+    )
+    state["runner"] = runner
+
+    dry_root = await _run_dry(runner, config, subject,
+                              _existing_cases(config["output_root"], "模拟", subject))
+    if dry_root is None:
+        return
+
+    await cl.Message(content="预检通过，开始正式鉴别。运行期间可点击“停止任务”。",
+                     actions=[_action("stop_run", {}, "停止任务")]).send()
+    live_started = time.time()
+    code, case_root, cancelled = await _run_live(
+        runner, config, subject, live_started,
+        _existing_cases(config["output_root"], "实测", subject), state)
+    if cancelled:
+        await cl.Message(content="已取消：本次运行未完成，已渲染内容保留；case 终态由后端记录。").send()
+        return
+    if code is None:
+        return
+    if code != 0:
+        tail = runner.stderr_text().strip()[-1500:]
+        await cl.Message(content=f"后端进程退出码 {code}。" +
+                                (f"\n\n```text\n{tail}\n```" if tail else "")).send()
+    view = artifacts.build_view(case_root) if case_root else None
+    if view is None:
+        await cl.Message(content="任务结束，但未发现本次 case 目录。").send()
+    elif not (view.get("report") or {}).get("available"):
+        await cl.Message(content="任务结束，但未找到判别报告；上方为已取得的过程信息。").send()
+
+
+async def _ask_tag(prompt, label):
+    for _ in range(2):
+        result = await cl.AskUserMessage(content=prompt, timeout=300).send()
+        value = _answer(result)
+        error = inputs.validate_tag(label, value)
+        if not error:
+            return value.strip()
+        await cl.Message(content=error).send()
+    await cl.Message(content="未获得合法短标签，已取消本次上传。").send()
+    return None
+
+
+async def _ask_purpose():
+    result = await cl.AskUserMessage(
+        content="测试目的（1-16 位短标签；直接回车使用“显微鉴别”）", timeout=300).send()
+    value = _answer(result)
+    if not value:
+        return "显微鉴别"
+    error = inputs.validate_tag("测试目的", value)
+    if error:
+        await cl.Message(content=f"{error}；已改用默认“显微鉴别”。").send()
+        return "显微鉴别"
+    return value.strip()
+
+
+async def _resolve_config():
+    settings = _settings()
+    a_python = str(settings.get("a_python") or "").strip()
+    if not a_python:
+        result = await cl.AskUserMessage(
+            content="请填写 A 解释器路径（--a-python，后端 Plan A 必需；相对路径按项目根解析）",
+            timeout=600).send()
+        a_python = _answer(result)
+    a_path = _resolve(a_python)
+    if a_path is None or not a_path.exists():
+        await cl.Message(content=f"A 解释器不存在：`{a_python or '（空）'}`。"
+                                "请在设置面板填写后重试。").send()
+        return None
+    agent_python = _resolve(settings.get("agent_python")) or Path(sys.executable)
+    if not Path(agent_python).exists():
+        await cl.Message(content=f"后端解释器不存在：`{agent_python}`").send()
+        return None
+    settings["a_python"] = str(a_path)
+    settings["agent_python"] = str(agent_python)
+    cl.user_session.set("settings", settings)
+    try:
+        timeout = float(str(settings.get("run_timeout") or "").strip() or DEFAULT_RUN_TIMEOUT)
+    except ValueError:
+        timeout = DEFAULT_RUN_TIMEOUT
+    if timeout <= 0:
+        timeout = DEFAULT_RUN_TIMEOUT
+    return {
+        "a_python": str(a_path),
+        "agent_python": str(agent_python),
+        "output_root": _output_root(),
+        "run_timeout": timeout,
+    }
+
+
+async def _run_dry(runner, config, subject, existing):
+    """执行 --dry-run；返回可用 case 根，失败返回 ``None``。"""
+    notice = await cl.Message(content="正在执行预检（--dry-run，不调用模型）…").send()
+    started = time.time()
+    code = await runner.run(dry_run=True, timeout=DRY_RUN_TIMEOUT)
+    payload = parse_cli_payload(runner.stdout_text())
+    if payload:
+        case_root = artifacts.resolve_case_root(payload["directory"])
+    else:
+        case_root = artifacts.find_case_dir(config["output_root"], "模拟", subject,
+                                            since=started - 120, exclude=existing)
+    doctor, _ = artifacts.read_json_safe(Path(case_root) / "doctor.json") if case_root else (None, None)
+    ready = isinstance(doctor, dict) and doctor.get("ready")
+    notice.content = presentation.doctor_markdown(doctor)
+    await notice.update()
+    if code == 0 and ready:
+        return case_root
+    tail = runner.stderr_text().strip()[-1200:]
+    lines = [f"预检未通过（退出码 {code}），未发起正式运行。", ""]
+    if tail:
+        lines += ["```text", tail, "```"]
+    if case_root:
+        lines += ["", f"预检 case：`{case_root}`"]
+    await cl.Message(content="\n".join(lines)).send()
+    return None
+
+
+async def _run_live(runner, config, subject, live_started, existing, state):
+    """启动实跑并轮询渲染；返回 ``(退出码, case 根, 是否取消)``。"""
+    status_message = await cl.Message(content="正在创建 case 并启动鉴别…").send()
+    try:
+        await runner.start(dry_run=False)
+    except Exception as exc:  # noqa: BLE001 - 启动失败要落到界面
+        status_message.content = f"无法启动后端进程：{exc}"
+        await status_message.update()
+        return None, None, False
+
+    case_root = None
+    last_update = 0.0
+    while True:
+        if state.get("cancelled"):
+            break
+        await asyncio.sleep(POLL_SECONDS)
+        if case_root is None:
+            case_root = artifacts.find_case_dir(config["output_root"], "实测", subject,
+                                                since=live_started, exclude=existing)
+            state["case_root"] = str(case_root) if case_root else None
+        view = None
+        if case_root is not None:
+            view = await _render_case(case_root, state)
+        now = time.time()
+        if now - last_update >= STATUS_UPDATE_SECONDS:
+            last_update = now
+            content = presentation.status_markdown(view, now - live_started, running=True)
+            if content != status_message.content:
+                status_message.content = content
+                await status_message.update()
+        if runner.returncode is not None:
+            break
+        if now - live_started > config["run_timeout"]:
+            await cl.Message(content=f"超过单任务超时（{int(config['run_timeout'])} 秒），正在停止进程树…").send()
+            await runner.terminate()
+            state["cancelled"] = True
+            break
+
+    code = await runner.wait()
+    cancelled = bool(state.get("cancelled"))
+    if not cancelled:
+        if case_root is None:
+            case_root = artifacts.find_case_dir(config["output_root"], "实测", subject,
+                                                since=live_started, exclude=existing)
+        view = artifacts.build_view(case_root) if case_root else None
+        if view is not None:
+            await _render_case(case_root, state)
+            status_message.content = presentation.status_markdown(view, time.time() - live_started,
+                                                                  running=False)
+            await status_message.update()
+    return code, case_root, cancelled
+
+
+if __name__ == "__main__":  # 便于直接 python frontend/app.py 自检导入
+    print("请使用 chainlit run frontend/app.py -w 启动前端")
