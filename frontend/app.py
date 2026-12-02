@@ -191,13 +191,23 @@ async def _emit_new(view, state, pause=0.0):
             continue
         labels = operation_views.get(artifacts.operation_id(tool.get("key")))
         suffix = f" · {next(iter(labels))}" if labels and len(labels) == 1 else ""
-        async with cl.Step(name=f"工具执行 · {tool.get('tool') or '未知'}{suffix}", type="tool") as step:
-            step.output = presentation.tool_markdown(tool)
+        rows = operation_images.get(artifacts.operation_id(tool.get("key")), [])
+        elements, groups = [], {}
+        for image in rows:
+            if image["key"] in emitted or not Path(image["path"]).is_file():
+                continue
+            emitted.add(image["key"])
+            elements.append(cl.Image(path=image["path"], name=image["name"], display="inline"))
+            groups[image["stage"]] = groups.get(image["stage"], 0) + 1
+        async with cl.Step(name=f"工具执行 · {tool.get('tool') or '未知'}{suffix}", type="tool",
+                           elements=elements) as step:
+            output = presentation.tool_markdown(tool)
+            if groups:
+                output += "\n\n**产物**：" + "、".join(f"{stage} {count} 张"
+                                                     for stage, count in groups.items())
+            step.output = output
         emitted.add(key)
         await settle()
-        rows = operation_images.get(artifacts.operation_id(tool.get("key")), [])
-        if rows:
-            await _emit_images(rows, emitted, settle)
 
     pending = {artifacts.operation_id(row.get("key")) for row in view["tools"]
                if row.get("status") == "pending"}

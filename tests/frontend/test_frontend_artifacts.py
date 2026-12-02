@@ -340,6 +340,49 @@ class FeatureScanTest(unittest.TestCase):
             self.assertIn("不等同于标本中不存在", text)
 
 
+class ToolResultTest(unittest.TestCase):
+    def test_classification_and_observation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, run = _build_case(tmp)
+            _write(run / "workflow" / "operations.json", {"entries": {
+                "1111111111111111": {"action_id": "c1", "tool": "classify_target",
+                                     "status": "done", "accepted": True,
+                                     "evidence_version": "e1", "ended_at": 130.0},
+                "2222222222222222": {"action_id": "i1", "tool": "inspect_crop",
+                                     "status": "done", "accepted": True,
+                                     "evidence_version": "e2", "ended_at": 140.0},
+            }})
+            _write(run / "workflow" / "ops" / "1111111111111111" / "classification"
+                   / "classification.json", {
+                       "label": "纤维", "raw_label": "11_fiber", "feature_id": "fiber",
+                       "confidence": "high", "confidence_score": 0.83,
+                       "confidence_source": "cnn", "reason": "CNN 高置信初判",
+                       "crop_id": "fiber_view_02_01",
+                       "cnn_topk": [{"feature_id": "fiber", "prob": 0.83},
+                                    {"feature_id": "vessel", "prob": 0.03}],
+                   })
+            _write(run / "workflow" / "ops" / "2222222222222222"
+                   / "visual_observation.json", {
+                       "status": "reported", "finding": "可见一束黄绿色纤维。",
+                       "location": "对角线", "readability": "partial",
+                   })
+            view = artifacts.build_view(root)
+            classify = next(row for row in view["tools"] if row["tool"] == "classify_target")
+            inspect = next(row for row in view["tools"] if row["tool"] == "inspect_crop")
+            self.assertEqual(classify["classification"]["label"], "纤维")
+            self.assertAlmostEqual(classify["classification"]["confidence_score"], 0.83)
+            self.assertEqual(len(classify["classification"]["topk"]), 2)
+            self.assertEqual(inspect["observation"]["finding"], "可见一束黄绿色纤维。")
+            text = presentation.tool_markdown(classify)
+            self.assertIn("判别：纤维", text)
+            self.assertIn("0.83", text)
+            self.assertIn("次优：vessel 0.030", text)
+            text = presentation.tool_markdown(inspect)
+            self.assertIn("观察结论", text)
+            self.assertIn("可见一束黄绿色纤维", text)
+            self.assertIn("可读性：partial", text)
+
+
 class EventTimelineTest(unittest.TestCase):
     def test_thought_then_tool_then_next_thought(self):
         thoughts = [

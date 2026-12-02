@@ -95,6 +95,41 @@ def tool_markdown(tool):
         lines.append(f"- 耗时：{tool['elapsed_seconds']} 秒")
     if tool.get("evidence_version"):
         lines.append(f"- 证据版本：`{str(tool['evidence_version'])[:12]}`")
+    classification = tool.get("classification")
+    if isinstance(classification, dict):
+        label = classification.get("label") or classification.get("feature_id") or "未知"
+        raw = classification.get("raw_label")
+        lines.append(f"- 判别：{label}" + (f"（`{raw}`）" if raw else ""))
+        detail = []
+        if classification.get("confidence"):
+            detail.append(str(classification["confidence"]))
+        if isinstance(classification.get("confidence_score"), (int, float)):
+            detail.append(f"{classification['confidence_score']:.2f}")
+        if classification.get("confidence_source") in ("cnn", "glm"):
+            detail.append(f"来源 {classification['confidence_source']}")
+        if detail:
+            lines.append("- 置信度：" + " / ".join(detail))
+        if classification.get("reject"):
+            lines.append(f"- 复核意见：{classification['reject']}")
+        elif classification.get("reason"):
+            lines.append(f"- 说明：{classification['reason']}")
+        topk = classification.get("topk") or []
+        others = [f"{row.get('feature_id')} {row['prob']:.3f}" for row in topk[1:]
+                  if isinstance(row.get("prob"), (int, float))]
+        if others:
+            lines.append("- 次优：" + "；".join(others))
+        if classification.get("crop_id"):
+            lines.append(f"- 裁图：`{classification['crop_id']}`")
+    observation = tool.get("observation")
+    if isinstance(observation, dict):
+        lines += ["", "**观察结论**", f"> {observation.get('finding')}"]
+        meta = []
+        if observation.get("readability"):
+            meta.append(f"可读性：{observation['readability']}")
+        if observation.get("location"):
+            meta.append(f"位置：{observation['location']}")
+        if meta:
+            lines += ["", " · ".join(meta)]
     scan = tool.get("scan")
     if isinstance(scan, dict):
         lines.append(f"- 补扫特征：`{scan.get('feature_id') or '未知'}`")

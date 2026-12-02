@@ -212,6 +212,49 @@ def _scan_summary(run_dir, key):
     }
 
 
+def _classification_summary(run_dir, key):
+    """``classify_target`` 的判别结果；缺失或半写时返回 ``None``。"""
+    path = (Path(run_dir) / "workflow" / "ops" / operation_id(key)
+            / "classification" / "classification.json")
+    data, _ = read_json_safe(path)
+    if not isinstance(data, dict):
+        return None
+    source = data.get("confidence_source") or data.get("source")
+    if isinstance(source, str) and ("/" in source or "\\" in source):
+        source = "glm"
+    topk = data.get("cnn_topk") if isinstance(data.get("cnn_topk"), list) else []
+    return {
+        "label": data.get("label"),
+        "raw_label": data.get("raw_label"),
+        "feature_id": data.get("feature_id"),
+        "confidence": data.get("confidence"),
+        "confidence_score": data.get("confidence_score"),
+        "confidence_source": source,
+        "reason": data.get("reason"),
+        "reject": data.get("reject"),
+        "crop_id": data.get("crop_id"),
+        "topk": [{"feature_id": row.get("feature_id"), "prob": row.get("prob")}
+                 for row in topk[:3] if isinstance(row, dict)],
+    }
+
+
+def _observation_summary(run_dir, key):
+    """``inspect_crop`` 的视觉观察结果；缺失或半写时返回 ``None``。"""
+    path = Path(run_dir) / "workflow" / "ops" / operation_id(key) / "visual_observation.json"
+    data, _ = read_json_safe(path)
+    if not isinstance(data, dict):
+        return None
+    finding = str(data.get("finding") or "").strip()
+    if not finding:
+        return None
+    return {
+        "status": data.get("status"),
+        "finding": finding,
+        "location": str(data.get("location") or "").strip(),
+        "readability": data.get("readability"),
+    }
+
+
 def tools(run_dir):
     """工具执行：``workflow/operations.json`` 的阶段终态，耗时取自时间线。
 
@@ -270,6 +313,11 @@ def tools(run_dir):
             "elapsed_seconds": elapsed,
             "scan": (_scan_summary(run_dir, key)
                      if entry.get("tool") == "feature_scan" else None),
+            "classification": (_classification_summary(run_dir, key)
+                               if entry.get("tool") in {"classify_target", "classify_crops_batch"}
+                               else None),
+            "observation": (_observation_summary(run_dir, key)
+                            if entry.get("tool") == "inspect_crop" else None),
         })
     rows.sort(key=lambda row: (
         row["started_at"] if isinstance(row["started_at"], (int, float)) else float("inf"),
