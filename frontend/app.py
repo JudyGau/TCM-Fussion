@@ -48,6 +48,7 @@ POLL_SECONDS = 1.0
 STATUS_UPDATE_SECONDS = 4.0
 MAX_FILES = 10
 MAX_SIZE_MB = 25
+ORPHAN_GRACE_SECONDS = 8.0
 DEFAULT_RUN_TIMEOUT = 3600.0
 
 
@@ -166,9 +167,6 @@ async def _emit_new(view, state, pause=0.0):
         await settle()
 
     operation_views = artifacts.view_labels_by_operation(view["images"])
-    operation_images = {}
-    for image in view["images"]:
-        operation_images.setdefault(artifacts.operation_id(image.get("operation")), []).append(image)
 
     # 按“思考 → 对应工具 → 该工具产物”的顺序渲染；工具仍在执行时只保留
     # 当前“进行中”步骤，等它结束再输出步骤和结果，避免结果排到后续思考之后。
@@ -189,9 +187,17 @@ async def _emit_new(view, state, pause=0.0):
         key = f"tool:{tool.get('key')}"
         if key in emitted:
             continue
-        labels = operation_views.get(artifacts.operation_id(tool.get("key")))
+        operation = tool.get("operation") or artifacts.operation_id(tool.get("key"))
+        classification = tool.get("classification")
+        observation = tool.get("observation")
+        labels = operation_views.get(operation)
+        if not labels:
+            crop_id = ((classification or {}).get("crop_id")
+                       or (observation or {}).get("crop_id"))
+            label = artifacts.view_label([{"name": crop_id}]) if crop_id else ""
+            labels = {label} if label else None
         suffix = f" · {next(iter(labels))}" if labels and len(labels) == 1 else ""
-        rows = operation_images.get(artifacts.operation_id(tool.get("key")), [])
+        rows = artifacts.images_for_tool(tool, view["images"])
         elements, groups = [], {}
         for image in rows:
             if image["key"] in emitted or not Path(image["path"]).is_file():
@@ -199,27 +205,71 @@ async def _emit_new(view, state, pause=0.0):
             emitted.add(image["key"])
             elements.append(cl.Image(path=image["path"], name=image["name"], display="inline"))
             groups[image["stage"]] = groups.get(image["stage"], 0) + 1
+        input_image = None
+        if isinstance(classification, dict):
+            input_image = classification.get("crop_png")
+        if isinstance(observation, dict):
+            input_image = observation.get("crop_png") or input_image
+        input_label = ""
+        if input_image and Path(input_image).is_file():
+            name = ((classification or {}).get("crop_id")
+                    or (observation or {}).get("crop_id") or "输入裁图")
+            elements.append(cl.Image(path=input_image, name=name, display="inline"))
+            input_label = "\n\n**输入裁图**"
+        output = presentation.tool_markdown(tool)
+        measure_rows = tool.get("measurements") or []
+        if measure_rows:
+            output += "\n\n" + presentation.measurements_markdown(measure_rows)
+            for row in measure_rows:
+                emitted.add(f"measure:{row.get('operation')}:{row.get('instance_id')}")
+        if groups:
+            output += "\n\n**产物**：" + "、".join(f"{stage} {count} 张"
+                                                 for stage, count in groups.items())
+        output += input_label
         async with cl.Step(name=f"工具执行 · {tool.get('tool') or '未知'}{suffix}", type="tool",
                            elements=elements) as step:
-            output = presentation.tool_markdown(tool)
-            if groups:
-                output += "\n\n**产物**：" + "、".join(f"{stage} {count} 张"
-                                                     for stage, count in groups.items())
             step.output = output
         emitted.add(key)
         await settle()
 
-    pending = {artifacts.operation_id(row.get("key")) for row in view["tools"]
-               if row.get("status") == "pending"}
-    remaining = [image for image in view["images"]
-                 if image["key"] not in emitted
-                 and artifacts.operation_id(image.get("operation")) not in pending]
-    if remaining:
-        await _emit_images(remaining, emitted, settle)
+    pending = {row.get("operation") or artifacts.operation_id(row.get("key"))
+               for row in view["tools"] if row.get("status") == "pending"}
+    claimed, late = set(), []
+    for tool in view["tools"]:
+        rows = artifacts.images_for_tool(tool, view["images"])
+        claimed.update(image["key"] for image in rows)
+        if f"tool:{tool.get('key')}" in emitted:
+            operation = tool.get("operation") or artifacts.operation_id(tool.get("key"))
+            if operation not in pending:
+                late.extend(image for image in rows if image["key"] not in emitted)
+    completed = view["case"].get("status") in ("completed", "failed")
+    since = state.setdefault("orphan_since", {})
+    now = time.time()
+    ready = list(late)
+    for image in view["images"]:
+        if image["key"] in emitted or image["key"] in claimed:
+            continue
+        if completed:
+            ready.append(image)
+            continue
+        first = since.setdefault(image["key"], now)
+        if now - first >= ORPHAN_GRACE_SECONDS:
+            ready.append(image)
+    live_keys = {image["key"] for image in view["images"]}
+    for orphan_key in list(since):
+        if orphan_key in emitted or orphan_key not in live_keys:
+            since.pop(orphan_key, None)
+    if ready:
+        await _emit_images(ready, emitted, settle)
 
-    if view.get("measurements") and "measurements" not in emitted:
-        await cl.Message(content=presentation.measurements_markdown(view["measurements"])).send()
-        emitted.add("measurements")
+    remaining_measure = [
+        row for row in view.get("measurements") or []
+        if f"measure:{row.get('operation')}:{row.get('instance_id')}" not in emitted
+    ]
+    if remaining_measure:
+        await cl.Message(content=presentation.measurements_markdown(remaining_measure)).send()
+        for row in remaining_measure:
+            emitted.add(f"measure:{row.get('operation')}:{row.get('instance_id')}")
         await settle()
 
 

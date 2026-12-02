@@ -358,6 +358,7 @@ class ToolResultTest(unittest.TestCase):
                        "confidence": "high", "confidence_score": 0.83,
                        "confidence_source": "cnn", "reason": "CNN 高置信初判",
                        "crop_id": "fiber_view_02_01",
+                       "crop_png": "/tmp/fiber_view_02_01.png",
                        "cnn_topk": [{"feature_id": "fiber", "prob": 0.83},
                                     {"feature_id": "vessel", "prob": 0.03}],
                    })
@@ -366,13 +367,18 @@ class ToolResultTest(unittest.TestCase):
                        "status": "reported", "finding": "可见一束黄绿色纤维。",
                        "location": "对角线", "readability": "partial",
                    })
+            _write(run / "workflow" / "ops" / "2222222222222222" / "worker.json", {
+                "crop_id": "fiber_view_01_01", "crop_png": "/tmp/fiber_view_01_01.png",
+            })
             view = artifacts.build_view(root)
             classify = next(row for row in view["tools"] if row["tool"] == "classify_target")
             inspect = next(row for row in view["tools"] if row["tool"] == "inspect_crop")
             self.assertEqual(classify["classification"]["label"], "纤维")
             self.assertAlmostEqual(classify["classification"]["confidence_score"], 0.83)
             self.assertEqual(len(classify["classification"]["topk"]), 2)
+            self.assertEqual(classify["classification"]["crop_png"], "/tmp/fiber_view_02_01.png")
             self.assertEqual(inspect["observation"]["finding"], "可见一束黄绿色纤维。")
+            self.assertEqual(inspect["observation"]["crop_png"], "/tmp/fiber_view_01_01.png")
             text = presentation.tool_markdown(classify)
             self.assertIn("判别：纤维", text)
             self.assertIn("0.83", text)
@@ -381,6 +387,46 @@ class ToolResultTest(unittest.TestCase):
             self.assertIn("观察结论", text)
             self.assertIn("可见一束黄绿色纤维", text)
             self.assertIn("可读性：partial", text)
+
+
+class MeasureMappingTest(unittest.TestCase):
+    def test_auto_measure_maps_to_segment_operation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, run = _build_case(tmp)
+            segment_key = "abcdefabcdefabcd" + "0" * 48
+            _write(run / "workflow" / "operations.json", {"entries": {
+                "abcdefabcdefabcd": {"action_id": "s1", "tool": "segment_instance",
+                                     "target_id": "crop:img_x", "instance_id": "inst:1",
+                                     "status": "done", "accepted": True,
+                                     "evidence_version": "e1", "ended_at": 120.0},
+                "auto:111111111111111111111111111111111111111111111111111111111111": {
+                    "action_id": "m1", "tool": "measure_instances",
+                    "target_id": "seg:crop:img_x", "instance_id": "inst:1",
+                    "status": "done", "accepted": True,
+                    "evidence_version": "e2", "ended_at": 130.0},
+            }})
+            measurement = (run / "workflow" / "ops" / "abcdefabcdefabcd"
+                           / "auto_measure" / "measurement")
+            measurement.mkdir(parents=True)
+            _write(measurement / "result_measurements.jsonl", {
+                "instance_id": 42, "feature": "fiber", "primary_dimension": "feret_max_um",
+                "primary_value_um": 30.0, "feret_max_um": 30.0, "feret_min_um": 20.0,
+            })
+            view = artifacts.build_view(root)
+            measure = next(row for row in view["tools"] if row["tool"] == "measure_instances")
+            self.assertEqual(measure["operation"], "abcdefabcdefabcd")
+            self.assertEqual(len(measure["measurements"]), 1)
+            images = [
+                {"key": "crop", "stage": "裁图", "operation": "abcdefabcdefabcd"},
+                {"key": "mask", "stage": "分割掩码", "operation": "abcdefabcdefabcd"},
+                {"key": "measure", "stage": "测量结果", "operation": "abcdefabcdefabcd"},
+            ]
+            segment_tool = {"tool": "segment_instance", "key": segment_key,
+                            "operation": "abcdefabcdefabcd"}
+            self.assertEqual([row["key"] for row in artifacts.images_for_tool(segment_tool, images)],
+                             ["crop", "mask"])
+            self.assertEqual([row["key"] for row in artifacts.images_for_tool(measure, images)],
+                             ["measure"])
 
 
 class EventTimelineTest(unittest.TestCase):

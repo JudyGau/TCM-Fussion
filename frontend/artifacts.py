@@ -233,6 +233,7 @@ def _classification_summary(run_dir, key):
         "reason": data.get("reason"),
         "reject": data.get("reject"),
         "crop_id": data.get("crop_id"),
+        "crop_png": data.get("crop_png"),
         "topk": [{"feature_id": row.get("feature_id"), "prob": row.get("prob")}
                  for row in topk[:3] if isinstance(row, dict)],
     }
@@ -247,12 +248,43 @@ def _observation_summary(run_dir, key):
     finding = str(data.get("finding") or "").strip()
     if not finding:
         return None
+    worker, _ = read_json_safe(Path(run_dir) / "workflow" / "ops" / operation_id(key) / "worker.json")
+    worker = worker if isinstance(worker, dict) else {}
     return {
         "status": data.get("status"),
         "finding": finding,
         "location": str(data.get("location") or "").strip(),
         "readability": data.get("readability"),
+        "crop_id": worker.get("crop_id"),
+        "crop_png": worker.get("crop_png"),
     }
+
+
+def _measure_operation(entries, entry):
+    """自动测量条目指向所属分割操作：优先实例 ID，其次 ``seg:`` 目标前缀。"""
+    target = str(entry.get("target_id") or "")
+    instance = entry.get("instance_id")
+    for key, candidate in entries.items():
+        if not isinstance(candidate, dict) or candidate.get("tool") != "segment_instance":
+            continue
+        if instance and candidate.get("instance_id") == instance:
+            return operation_id(key)
+        if target.startswith("seg:") and str(candidate.get("target_id") or "") == target[4:]:
+            return operation_id(key)
+    return None
+
+
+def images_for_tool(tool, images):
+    """一次工具调用对应的图片；测量结果归 measure_instances，其余归分割步骤。"""
+    operation = tool.get("operation") or operation_id(tool.get("key"))
+    rows = [image for image in images
+            if operation_id(image.get("operation")) == operation]
+    name = tool.get("tool")
+    if name == "measure_instances":
+        return [image for image in rows if image.get("stage") == "测量结果"]
+    if name == "segment_instance":
+        return [image for image in rows if image.get("stage") != "测量结果"]
+    return rows
 
 
 def tools(run_dir):
@@ -275,10 +307,18 @@ def tools(run_dir):
             if row.get("tool") and isinstance(row.get("started_at"), (int, float)):
                 by_tool.setdefault(row["tool"], []).append(row)
     entries = operations.get("entries") if isinstance(operations, dict) else None
+    measure_rows = []
+    if isinstance(entries, dict) and any(
+            isinstance(entry, dict) and entry.get("tool") == "measure_instances"
+            for entry in entries.values()):
+        measure_rows = measurements.collect(run_dir)
     rows = []
     for index, (key, entry) in enumerate((entries or {}).items()):
         if not isinstance(entry, dict):
             continue
+        tool_name = entry.get("tool")
+        operation = (_measure_operation(entries, entry)
+                     if tool_name == "measure_instances" else operation_id(key))
         ended = entry.get("ended_at")
         action = actions.get(entry.get("action_id"))
         if action is None and isinstance(ended, (int, float)):
@@ -305,6 +345,7 @@ def tools(run_dir):
             "index": index,
             "tool": entry.get("tool"),
             "action_id": entry.get("action_id"),
+            "operation": operation,
             "status": entry.get("status"),
             "accepted": entry.get("accepted"),
             "evidence_version": entry.get("evidence_version"),
@@ -318,6 +359,9 @@ def tools(run_dir):
                                else None),
             "observation": (_observation_summary(run_dir, key)
                             if entry.get("tool") == "inspect_crop" else None),
+            "measurements": ([row for row in measure_rows
+                              if row.get("operation") == operation]
+                             if tool_name == "measure_instances" else []),
         })
     rows.sort(key=lambda row: (
         row["started_at"] if isinstance(row["started_at"], (int, float)) else float("inf"),
