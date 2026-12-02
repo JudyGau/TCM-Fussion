@@ -99,10 +99,29 @@ class ManifestTest(unittest.TestCase):
             second.write_bytes(b"beta")
             rows = inputs.stage_uploads([("a.png", first), ("b.jpg", second)], root / "in")
             self.assertEqual([row["view"] for row in rows], ["view_01.png", "view_02.jpg"])
+            self.assertIsNone(rows[0]["preview"])
             proof = json.loads((root / "in" / "input_proof.json").read_text(encoding="utf-8"))
             self.assertEqual([row["view"] for row in proof["views"]], ["view_01.png", "view_02.jpg"])
             self.assertEqual(proof["views"][0]["sha256"], inputs.file_hash(first))
             self.assertTrue((root / "in" / "view_01.png").is_file())
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL") is not None, "需要 Pillow 生成 TIFF 预览")
+    def test_stage_uploads_generates_tiff_preview(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "a.tif"
+            Image.new("RGB", (80, 60), (180, 120, 60)).save(source)
+            rows = inputs.stage_uploads([("a.tif", source)], root / "in")
+            self.assertEqual(rows[0]["view"], "view_01.tif")
+            self.assertTrue(rows[0]["preview"].endswith("_preview.png"))
+            self.assertTrue(Path(rows[0]["preview"]).is_file())
+            with Image.open(rows[0]["preview"]) as image:
+                self.assertEqual(image.format, "PNG")
+                self.assertEqual(image.size, (80, 60))
+            proof = json.loads((root / "in" / "input_proof.json").read_text(encoding="utf-8"))
+            self.assertEqual(proof["views"][0]["view"], "view_01.tif")
 
     def test_duplicate_content_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:

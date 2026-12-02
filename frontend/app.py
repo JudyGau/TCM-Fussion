@@ -385,7 +385,8 @@ async def _start_flow(state):
         return
     await cl.Message(
         content=presentation.manifest_markdown(rows, upload_dir),
-        elements=[cl.Image(path=str(upload_dir / row["view"]), name=row["view"], display="inline")
+        elements=[cl.Image(path=row.get("preview") or str(upload_dir / row["view"]),
+                           name=row["view"], display="inline")
                   for row in rows],
     ).send()
 

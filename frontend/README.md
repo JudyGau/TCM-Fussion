@@ -23,7 +23,8 @@
 | `output.json` / `final_assessment.json` / `report.md` | 交付状态、候选对比、复核原因与报告正文 |
 
 上传阶段由前端写出与后端入口一致的 `input_proof.json`（`views` 顺序 + SHA256），
-后端会再次校验路径、哈希与重复性。
+后端会再次校验路径、哈希与重复性。TIFF 输入会额外生成 PNG 预览用于界面展示，
+后端仍使用原始 TIFF。
 
 ## 运行
 

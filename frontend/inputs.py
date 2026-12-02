@@ -13,6 +13,8 @@ import shutil
 from pathlib import Path
 
 SUPPORTED_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
+_PREVIEW_SUFFIXES = {".tif", ".tiff"}
+_PREVIEW_MAX_SIDE = 1600
 _CASE_TAG = re.compile(r"[A-Za-z0-9\u3400-\u9fff]+(?:-[A-Za-z0-9\u3400-\u9fff]+)*")
 MAX_TAG_LENGTH = 16
 # 用户常把提示语一起抄进输入，例如“样品代号：S05”。只在开头剥离这些标签词。
@@ -66,6 +68,23 @@ def validate_tag(label, value):
     return None
 
 
+def _write_preview(source, destination):
+    """浏览器不能直接显示 TIFF；生成 PNG 预览，后端输入仍保留原文件。"""
+    try:
+        from PIL import Image
+    except Exception:  # noqa: BLE001 - 缺少 Pillow 时退回只显示文件名
+        return None
+    try:
+        with Image.open(source) as image:
+            image.seek(0)
+            frame = image.convert("RGB")
+            frame.thumbnail((_PREVIEW_MAX_SIDE, _PREVIEW_MAX_SIDE))
+            frame.save(destination, format="PNG")
+        return destination
+    except Exception:  # noqa: BLE001 - 预览失败不应阻断上传
+        return None
+
+
 def stage_uploads(sources, target_dir):
     """复制图片到 ``target_dir`` 并写清单。
 
@@ -89,11 +108,15 @@ def stage_uploads(sources, target_dir):
     target = Path(target_dir)
     target.mkdir(parents=True, exist_ok=False)
     manifest = []
+    previews = {}
     for index, row in enumerate(rows, 1):
         destination = target / f"view_{index:02d}{row['suffix']}"
         shutil.copyfile(row["source"], destination)
         if file_hash(destination) != row["sha256"]:
             raise InputError(f"复制期间原图内容发生变化：{row['name']}")
+        if row["suffix"] in _PREVIEW_SUFFIXES:
+            preview = _write_preview(destination, target / f"view_{index:02d}_preview.png")
+            previews[destination.name] = str(preview) if preview else None
         manifest.append({"view": destination.name, "sha256": row["sha256"]})
     payload = {
         "views": manifest,
@@ -104,5 +127,6 @@ def stage_uploads(sources, target_dir):
     }
     with (target / "input_proof.json").open("w", encoding="utf-8") as stream:
         json.dump(payload, stream, ensure_ascii=False, indent=2)
-    return [{"index": index, "view": row["view"], "sha256": row["sha256"], "name": source["name"]}
+    return [{"index": index, "view": row["view"], "sha256": row["sha256"], "name": source["name"],
+             "preview": previews.get(row["view"])}
             for index, (row, source) in enumerate(zip(manifest, rows), 1)]
