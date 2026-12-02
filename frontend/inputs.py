@@ -15,6 +15,9 @@ from pathlib import Path
 SUPPORTED_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp"}
 _CASE_TAG = re.compile(r"[A-Za-z0-9\u3400-\u9fff]+(?:-[A-Za-z0-9\u3400-\u9fff]+)*")
 MAX_TAG_LENGTH = 16
+# 用户常把提示语一起抄进输入，例如“样品代号：S05”。只在开头剥离这些标签词。
+_LABEL_PREFIXES = ("样品代号", "测试对象", "测试目的", "目的")
+_TRIM_CHARS = " \t\r\n：:，,。.；;、'\"“”‘’【】[]（）()"
 
 
 class InputError(ValueError):
@@ -41,9 +44,23 @@ def validate_selection(names):
     return errors
 
 
+def normalize_tag(value):
+    """把用户输入归一成短标签。
+
+    容错常见写法：前后空白与标点、把提示语一起输入（“样品代号：S05”）。
+    只在开头出现已知标签词时剥离，不做更宽泛的猜测，避免误改合法代号。
+    """
+    text = str(value or "").strip(_TRIM_CHARS)
+    for prefix in _LABEL_PREFIXES:
+        if text.startswith(prefix):
+            text = text[len(prefix):].lstrip(_TRIM_CHARS)
+            break
+    return text.strip(_TRIM_CHARS)
+
+
 def validate_tag(label, value):
     """与后端 ``_validate_case_tag`` 一致：1-16 位中文、字母、数字或单个连字符。"""
-    text = (value or "").strip()
+    text = normalize_tag(value)
     if not text or len(text) > MAX_TAG_LENGTH or not _CASE_TAG.fullmatch(text):
         return f"{label}须为 1-{MAX_TAG_LENGTH} 位中文、字母、数字或单个连字符组成的短标签"
     return None

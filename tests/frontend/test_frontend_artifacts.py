@@ -119,6 +119,15 @@ class ManifestTest(unittest.TestCase):
         self.assertIsNotNone(inputs.validate_tag("测试对象", "含 空格"))
         self.assertIsNotNone(inputs.validate_tag("测试对象", "x" * 17))
 
+    def test_normalize_tag_tolerates_prompt_text(self):
+        self.assertEqual(inputs.normalize_tag("样品代号 S05"), "S05")
+        self.assertEqual(inputs.normalize_tag("样品代号：S05"), "S05")
+        self.assertEqual(inputs.normalize_tag("测试对象S05"), "S05")
+        self.assertEqual(inputs.normalize_tag("  白芍-01。 "), "白芍-01")
+        self.assertEqual(inputs.normalize_tag("目的：显微鉴别"), "显微鉴别")
+        self.assertEqual(inputs.normalize_tag("样品A"), "样品A")
+        self.assertIsNone(inputs.validate_tag("测试对象", "样品代号 S07"))
+
 
 class BuildViewTest(unittest.TestCase):
     def test_view_aggregates_stages(self):

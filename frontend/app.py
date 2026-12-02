@@ -32,6 +32,10 @@ except Exception:  # noqa: BLE001 - 前端不依赖后端可导入性
 
 PROJECT_ROOT = Path(getattr(paths, "PROJECT_ROOT", str(ROOT))).resolve()
 DEFAULT_OUTPUT_ROOT = Path(getattr(paths, "RUN_RESULTS", str(PROJECT_ROOT / "运行结果"))).resolve()
+# Chainlit 上传文件写入 <APP_ROOT>/.files/<session>，且只做单层 mkdir；
+# 该目录被清理或首次运行时，父目录不存在会让上传接口直接报 FileNotFoundError。
+APP_ROOT = Path(os.environ.get("CHAINLIT_APP_ROOT") or os.getcwd()).resolve()
+(APP_ROOT / ".files").mkdir(parents=True, exist_ok=True)
 UPLOAD_ROOT = PROJECT_ROOT / "frontend_runtime" / "uploads"
 POLL_SECONDS = 2.0
 STATUS_UPDATE_SECONDS = 4.0
@@ -293,7 +297,7 @@ async def _start_flow(state):
         await cl.Message(content="上传校验失败：\n" + "\n".join(f"- {item}" for item in errors)).send()
         return
 
-    subject = await _ask_tag("样品代号（1-16 位中文/字母/数字/连字符，如 S03）", "测试对象")
+    subject = await _ask_tag("请输入样品代号（1-16 位中文/字母/数字/连字符），例如 S07", "测试对象")
     if subject is None:
         return
     purpose = await _ask_purpose()
@@ -353,28 +357,31 @@ async def _start_flow(state):
 
 
 async def _ask_tag(prompt, label):
-    for _ in range(2):
-        result = await cl.AskUserMessage(content=prompt, timeout=300).send()
+    """最多 3 次；容忍把提示语一起输入，例如“样品代号：S05”。"""
+    for attempt in range(3):
+        question = prompt if attempt == 0 else f"{prompt}（请只输入代号本身，例如 S07）"
+        result = await cl.AskUserMessage(content=question, timeout=300).send()
         value = _answer(result)
         error = inputs.validate_tag(label, value)
         if not error:
-            return value.strip()
-        await cl.Message(content=error).send()
+            return inputs.normalize_tag(value)
+        await cl.Message(content=f"{error}；请重试（第 {attempt + 2}/3 次）。").send()
     await cl.Message(content="未获得合法短标签，已取消本次上传。").send()
     return None
 
 
 async def _ask_purpose():
     result = await cl.AskUserMessage(
-        content="测试目的（1-16 位短标签；直接回车使用“显微鉴别”）", timeout=300).send()
+        content="测试目的：只输入目的短标签，例如“显微鉴别”；直接回车使用默认值",
+        timeout=300).send()
     value = _answer(result)
-    if not value:
+    if not inputs.normalize_tag(value):
         return "显微鉴别"
     error = inputs.validate_tag("测试目的", value)
     if error:
         await cl.Message(content=f"{error}；已改用默认“显微鉴别”。").send()
         return "显微鉴别"
-    return value.strip()
+    return inputs.normalize_tag(value)
 
 
 async def _resolve_config():

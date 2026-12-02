@@ -37,7 +37,17 @@ python -m pip install -r frontend/requirements-frontend.txt
 chainlit run frontend/app.py -w
 ```
 
-本工作区（Linux）已建立三套环境，可直接使用：
+本工作区（Linux）已建立三套环境，可直接使用脚本启动：
+
+```bash
+./frontend/start.sh          # 默认 8000 端口
+./frontend/start.sh 8123     # 指定端口
+```
+
+脚本固定使用 `.venv/bin/python`（Python 3.12），默认 `--headless`，并把 `TCM_A_PYTHON`
+预置为 `.venv/vision/bin/python`；其余参数原样传给 `chainlit run`（如 `--watch`）。
+
+也可手工启动：
 
 ```bash
 .venv/bin/python -m chainlit run frontend/app.py
