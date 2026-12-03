@@ -393,7 +393,6 @@ class MeasureMappingTest(unittest.TestCase):
     def test_auto_measure_maps_to_segment_operation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, run = _build_case(tmp)
-            segment_key = "abcdefabcdefabcd" + "0" * 48
             _write(run / "workflow" / "operations.json", {"entries": {
                 "abcdefabcdefabcd": {"action_id": "s1", "tool": "segment_instance",
                                      "target_id": "crop:img_x", "instance_id": "inst:1",
@@ -421,12 +420,42 @@ class MeasureMappingTest(unittest.TestCase):
                 {"key": "mask", "stage": "分割掩码", "operation": "abcdefabcdefabcd"},
                 {"key": "measure", "stage": "测量结果", "operation": "abcdefabcdefabcd"},
             ]
-            segment_tool = {"tool": "segment_instance", "key": segment_key,
-                            "operation": "abcdefabcdefabcd"}
+            segment_tool = next(row for row in view["tools"]
+                                if row["tool"] == "segment_instance")
+            self.assertIsNone(segment_tool.get("measurement_owner"))
             self.assertEqual([row["key"] for row in artifacts.images_for_tool(segment_tool, images)],
                              ["crop", "mask"])
             self.assertEqual([row["key"] for row in artifacts.images_for_tool(measure, images)],
                              ["measure"])
+
+    def test_segment_owns_measurement_without_measure_tool(self):
+        """分割后的自动测量没有 measure_instances 条目时，应归入 segment 步骤。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, run = _build_case(tmp)
+            _write(run / "workflow" / "operations.json", {"entries": {
+                "abcdefabcdefabcd": {"action_id": "s1", "tool": "segment_instance",
+                                     "target_id": "crop:img_x", "instance_id": "inst:1",
+                                     "status": "done", "accepted": True,
+                                     "evidence_version": "e1", "ended_at": 120.0},
+            }})
+            measurement = (run / "workflow" / "ops" / "abcdefabcdefabcd"
+                           / "auto_measure" / "measurement")
+            measurement.mkdir(parents=True)
+            _write(measurement / "result_measurements.jsonl", {
+                "instance_id": 42, "feature": "fiber", "primary_dimension": "feret_max_um",
+                "primary_value_um": 30.0, "feret_max_um": 30.0, "feret_min_um": 20.0,
+            })
+            view = artifacts.build_view(root)
+            segment = next(row for row in view["tools"] if row["tool"] == "segment_instance")
+            self.assertEqual(segment["measurement_owner"], "segment")
+            self.assertEqual(len(segment["measurements"]), 1)
+            images = [
+                {"key": "crop", "stage": "裁图", "operation": "abcdefabcdefabcd"},
+                {"key": "mask", "stage": "分割掩码", "operation": "abcdefabcdefabcd"},
+                {"key": "measure", "stage": "测量结果", "operation": "abcdefabcdefabcd"},
+            ]
+            self.assertEqual([row["key"] for row in artifacts.images_for_tool(segment, images)],
+                             ["crop", "mask", "measure"])
 
 
 class EventTimelineTest(unittest.TestCase):
@@ -497,6 +526,15 @@ class PresentationTest(unittest.TestCase):
             self.assertIn("FORMAL_REQUIRES_REVIEW", text)
             self.assertIn("不是校准正确率", text)
             self.assertIn("# 报告", text)
+
+    def test_missing_required_formats_dict(self):
+        view = {"report": {
+            "available": True,
+            "missing_required": [{"feature_id": "stone_cell", "state": "NOT_DETECTED"}],
+        }}
+        text = presentation.report_markdown(view)
+        self.assertIn("stone_cell：未检出（NOT_DETECTED）", text)
+        self.assertNotIn("{'feature_id'", text)
 
     def test_status_and_doctor_markdown(self):
         with tempfile.TemporaryDirectory() as tmp:

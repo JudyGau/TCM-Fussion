@@ -150,7 +150,7 @@ cot = "full"
 
 # Specify a JavaScript file that can be used to customize the user interface.
 # The JavaScript file can be served from the public directory.
-# custom_js = "/public/test.js"
+custom_js = "/public/custom.js"
 
 # The style of alert boxes. Can be "classic" or "modern".
 alert_style = "classic"
@@ -175,7 +175,8 @@ alert_style = "classic"
 logo_file_url = ""
 
 # Load assistant avatar image directly from URL.
-default_avatar_file_url = ""
+# 统一使用本地头像，避免 Chainlit 按中文步骤名请求 /avatars/<name> 返回 400。
+default_avatar_file_url = "/public/avatar.svg"
 
 # Avatar size in pixels (default: 20).
 # avatar_size = 20

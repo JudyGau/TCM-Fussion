@@ -275,7 +275,11 @@ def _measure_operation(entries, entry):
 
 
 def images_for_tool(tool, images):
-    """一次工具调用对应的图片；测量结果归 measure_instances，其余归分割步骤。"""
+    """一次工具调用对应的图片。
+
+    测量结果通常归 ``measure_instances``；没有测量工具条目时，自动测量结果
+    归所属 ``segment_instance``，避免叠加图脱离步骤出现在时间线末尾。
+    """
     operation = tool.get("operation") or operation_id(tool.get("key"))
     rows = [image for image in images
             if operation_id(image.get("operation")) == operation]
@@ -283,6 +287,8 @@ def images_for_tool(tool, images):
     if name == "measure_instances":
         return [image for image in rows if image.get("stage") == "测量结果"]
     if name == "segment_instance":
+        if tool.get("measurement_owner") == "segment":
+            return rows
         return [image for image in rows if image.get("stage") != "测量结果"]
     return rows
 
@@ -307,11 +313,16 @@ def tools(run_dir):
             if row.get("tool") and isinstance(row.get("started_at"), (int, float)):
                 by_tool.setdefault(row["tool"], []).append(row)
     entries = operations.get("entries") if isinstance(operations, dict) else None
-    measure_rows = []
-    if isinstance(entries, dict) and any(
-            isinstance(entry, dict) and entry.get("tool") == "measure_instances"
-            for entry in entries.values()):
-        measure_rows = measurements.collect(run_dir)
+    # 测量结果既可能来自 measure_instances，也可能是分割后的自动测量；先全部读取，
+    # 再按操作归属，避免没有测量工具条目时结果掉到时间线末尾。
+    measure_rows = measurements.collect(run_dir)
+    measure_tool_ops = set()
+    if isinstance(entries, dict):
+        for entry in entries.values():
+            if isinstance(entry, dict) and entry.get("tool") == "measure_instances":
+                mapped = _measure_operation(entries, entry)
+                if mapped:
+                    measure_tool_ops.add(mapped)
     rows = []
     for index, (key, entry) in enumerate((entries or {}).items()):
         if not isinstance(entry, dict):
@@ -319,6 +330,19 @@ def tools(run_dir):
         tool_name = entry.get("tool")
         operation = (_measure_operation(entries, entry)
                      if tool_name == "measure_instances" else operation_id(key))
+        if tool_name == "measure_instances":
+            tool_measurements = [row for row in measure_rows
+                                 if row.get("operation") == operation]
+            measurement_owner = None
+        elif tool_name == "segment_instance":
+            own_rows = [row for row in measure_rows
+                        if row.get("operation") == operation]
+            owns = bool(own_rows) and operation not in measure_tool_ops
+            tool_measurements = own_rows if owns else []
+            measurement_owner = "segment" if owns else None
+        else:
+            tool_measurements = []
+            measurement_owner = None
         ended = entry.get("ended_at")
         action = actions.get(entry.get("action_id"))
         if action is None and isinstance(ended, (int, float)):
@@ -359,9 +383,8 @@ def tools(run_dir):
                                else None),
             "observation": (_observation_summary(run_dir, key)
                             if entry.get("tool") == "inspect_crop" else None),
-            "measurements": ([row for row in measure_rows
-                              if row.get("operation") == operation]
-                             if tool_name == "measure_instances" else []),
+            "measurements": tool_measurements,
+            "measurement_owner": measurement_owner,
         })
     rows.sort(key=lambda row: (
         row["started_at"] if isinstance(row["started_at"], (int, float)) else float("inf"),

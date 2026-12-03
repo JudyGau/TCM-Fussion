@@ -21,6 +21,16 @@ RUN_STAGE_LABELS = {
     "prepared": "预检完成",
 }
 
+# 报告 missing_required 中的状态码；未收录的码保持原样，避免臆造解释。
+MISSING_STATE_LABELS = {
+    "NOT_DETECTED": "未检出",
+    "NOT_FOUND": "未见",
+    "UNVERIFIED": "待核验",
+    "PENDING": "待核验",
+    "MORPHOLOGY_UNVERIFIED": "形态待核验",
+    "UNKNOWN": "未知",
+}
+
 
 def fmt(value, digits=4):
     if value is None:
@@ -46,7 +56,7 @@ def intro_markdown():
         "推理中间图片（裁图/分割掩码/测量结果图）与最终判别报告。\n\n"
         "- 上传顺序即视野顺序；图片内容不能重复。\n"
         "- 任务运行中可点击输入框右侧的停止按钮取消。\n"
-        "- 也可从下方选择一个历史运行进行只读回放（不调用模型，不产生费用）。"
+        "- 新建对话会保存当前会话；旧会话可从下方历史列表只读打开，不调用模型。"
     )
 
 
@@ -249,6 +259,19 @@ def doctor_markdown(doctor):
     return "\n".join(lines)
 
 
+def _missing_required_text(item):
+    """把缺失判据条目格式化成可读文本；兼容字符串和字典两种历史写法。"""
+    if not isinstance(item, dict):
+        return str(item)
+    feature = item.get("feature_id") or item.get("id") or "未知特征"
+    state = item.get("state") or item.get("status")
+    if not state:
+        return str(feature)
+    state = str(state)
+    label = MISSING_STATE_LABELS.get(state)
+    return f"{feature}：{label}（{state}）" if label else f"{feature}：{state}"
+
+
 def report_markdown(view):
     report = (view or {}).get("report")
     if not isinstance(report, dict) or not report.get("available"):
@@ -270,7 +293,8 @@ def report_markdown(view):
     else:
         lines.append("**需要复核**：否")
     if report.get("missing_required"):
-        lines.append("**缺失必需判据**：" + "、".join(str(item) for item in report["missing_required"]))
+        lines.append("**缺失必需判据**：" + "、".join(
+            _missing_required_text(item) for item in report["missing_required"]))
     rows = report.get("rows") or []
     if rows:
         lines += ["", "| 候选 | 角色 | A 先验 | B 规则分 | 融合分 | 支持特征数 |",

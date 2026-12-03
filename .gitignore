@@ -16,10 +16,11 @@ __pycache__/
 # 前端上传暂存与 Chainlit 运行时缓存（.chainlit/config.toml 纳入版本管理）
 /frontend_runtime/
 /.chainlit/.files/
-/.chainlit/translations/
+# Chainlit 运行时生成的翻译；仅保留项目自定义的中文提示
+/.chainlit/translations/*
+!/.chainlit/translations/zh-CN.json
 /.files/
-# Chainlit 首次启动自动生成的欢迎页（前端说明已由对话消息提供）
-/chainlit.md
+# 项目自定义的欢迎/说明页，随代码一起维护
 
 yolo-results/*
 !yolo-results/README.md
@@ -83,6 +84,8 @@ yolo-results/*
 /运行结果/实测黄柏两张_12月2日16时56分14秒/
 /运行结果/实测大黄两张_12月2日17时14分42秒/
 /运行结果/实测甘草两张_12月2日17时41分47秒/
+/运行结果/实测党参两张_12月3日09时39分20秒/
 /运行结果/实测艾叶两张_12月2日15时24分36秒/
 /运行结果/模拟艾叶两张_12月2日15时24分30秒/
+/运行结果/实测大黄一张_12月3日10时52分21秒/
 /frontend/.chainlit/

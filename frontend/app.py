@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import sys
 import time
@@ -22,7 +23,7 @@ if str(ROOT) not in sys.path:
 
 import chainlit as cl
 
-from frontend import artifacts, inputs, presentation
+from frontend import artifacts, inputs, presentation, sessions
 from frontend.runner import BackendRunner
 
 try:  # 项目根即 paths 模块所在目录；导入失败也不影响只读回放。
@@ -50,6 +51,7 @@ MAX_FILES = 10
 MAX_SIZE_MB = 25
 ORPHAN_GRACE_SECONDS = 8.0
 DEFAULT_RUN_TIMEOUT = 3600.0
+logger = logging.getLogger(__name__)
 
 
 def _detect_a_python():
@@ -109,6 +111,84 @@ def _output_root():
     return _resolve(_settings().get("output_root")) or DEFAULT_OUTPUT_ROOT
 
 
+def _session_store():
+    value = cl.user_session.get("session_store")
+    return value if isinstance(value, sessions.SessionStore) else None
+
+
+def _session_event(kind, text, **extra):
+    store = _session_store()
+    if store is None:
+        return
+    try:
+        store.event(kind, text, **extra)
+    except Exception as exc:  # noqa: BLE001 - 会话记录失败不阻断聊天
+        logger.warning("写入会话事件失败：%s", exc)
+
+
+def _session_status(status):
+    store = _session_store()
+    if store is None:
+        return
+    try:
+        store.update(status=status)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("更新会话状态失败：%s", exc)
+
+
+def _finish_session_run(case_root, status):
+    store = _session_store()
+    if store is None or not case_root:
+        return
+    try:
+        store.finish_run(case_root, status)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("更新会话运行状态失败：%s", exc)
+
+
+def _session_subject(subject):
+    store = _session_store()
+    if store is None:
+        return
+    try:
+        store.set_subject(subject)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("更新会话样品失败：%s", exc)
+
+
+def _session_views(rows, upload_dir):
+    store = _session_store()
+    if store is None:
+        return
+    try:
+        store.set_views(rows, upload_dir)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("更新会话图像失败：%s", exc)
+
+
+def _session_upload_count(count):
+    store = _session_store()
+    if store is None:
+        return
+    try:
+        store.set_upload_count(count)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("更新会话图像数量失败：%s", exc)
+
+
+def _record_session_run(case_root, subject, state):
+    if not case_root or state.get("run_recorded"):
+        return
+    store = _session_store()
+    if store is not None:
+        try:
+            store.add_run(case_root, subject)
+        except Exception as exc:  # noqa: BLE001 - 记录失败不影响运行
+            logger.warning("记录会话运行失败：%s", exc)
+    state["run_recorded"] = True
+    _session_event("assistant", f"case 已创建：`{Path(case_root).name}`")
+
+
 def _existing_cases(output_root, kind, subject):
     """记录启动前已存在的同名 case，避免把上一次的目录当成本次结果。"""
     root = Path(output_root)
@@ -161,7 +241,8 @@ async def _emit_new(view, state, pause=0.0):
             await asyncio.sleep(pause)
 
     if view["candidates"] and "candidates" not in emitted:
-        async with cl.Step(name="候选提名 · A 三模型整图", type="retrieval") as step:
+        async with cl.Step(name="候选提名 · A 三模型整图", type="retrieval",
+                           default_open=True) as step:
             step.output = presentation.candidates_markdown(view["candidates"])
         emitted.add("candidates")
         await settle()
@@ -176,7 +257,8 @@ async def _emit_new(view, state, pause=0.0):
             key = f"thought:{thought['index']}"
             if key in emitted:
                 continue
-            async with cl.Step(name=f"规划思考 · 第 {thought['index']} 轮", type="llm") as step:
+            async with cl.Step(name=f"规划思考 · 第 {thought['index']} 轮", type="llm",
+                               default_open=True) as step:
                 step.output = presentation.thought_markdown(thought)
             emitted.add(key)
             await settle()
@@ -210,12 +292,13 @@ async def _emit_new(view, state, pause=0.0):
             input_image = classification.get("crop_png")
         if isinstance(observation, dict):
             input_image = observation.get("crop_png") or input_image
-        input_label = ""
+        crop_id = ((classification or {}).get("crop_id")
+                   or (observation or {}).get("crop_id"))
         if input_image and Path(input_image).is_file():
-            name = ((classification or {}).get("crop_id")
-                    or (observation or {}).get("crop_id") or "输入裁图")
-            elements.append(cl.Image(path=input_image, name=name, display="inline"))
-            input_label = "\n\n**输入裁图**"
+            await cl.Message(content=f"**输入裁图** · {crop_id or '裁剪图'}",
+                             elements=[cl.Image(path=input_image, name=crop_id or "输入裁图",
+                                                display="inline")]).send()
+            await settle()
         output = presentation.tool_markdown(tool)
         measure_rows = tool.get("measurements") or []
         if measure_rows:
@@ -225,9 +308,8 @@ async def _emit_new(view, state, pause=0.0):
         if groups:
             output += "\n\n**产物**：" + "、".join(f"{stage} {count} 张"
                                                  for stage, count in groups.items())
-        output += input_label
         async with cl.Step(name=f"工具执行 · {tool.get('tool') or '未知'}{suffix}", type="tool",
-                           elements=elements) as step:
+                           elements=elements, default_open=True) as step:
             step.output = output
         emitted.add(key)
         await settle()
@@ -284,14 +366,48 @@ async def _render_case(case_root, state, pause=0.0):
     return view
 
 
-async def _send_replay_actions():
-    root = _output_root()
-    cases = artifacts.list_completed_cases(root, limit=8)
-    if not cases:
-        await cl.Message(content=f"输出根 `{root}` 暂无已完成的历史运行，上传图片即可开始。").send()
+def _history_entries(limit=8):
+    """合并历史会话与未关联会话的旧运行，按更新时间倒序。"""
+    store = _session_store()
+    exclude = {store.path} if store is not None else set()
+    session_rows = sessions.SessionStore.list_recent(limit=limit, exclude=exclude)
+    referenced = set()
+    for row in session_rows:
+        for run in row.get("runs") or []:
+            case_root = run.get("case_root") if isinstance(run, dict) else None
+            if case_root:
+                try:
+                    referenced.add(str(Path(case_root).resolve()))
+                except OSError:
+                    referenced.add(str(case_root))
+    entries = []
+    for row in session_rows:
+        entries.append((sessions.to_timestamp(row.get("updated_at")), "session", row))
+    for case in artifacts.list_completed_cases(_output_root(), limit=limit):
+        try:
+            resolved = str(Path(case["path"]).resolve())
+        except OSError:
+            resolved = str(case["path"])
+        if resolved in referenced:
+            continue
+        entries.append((case.get("modified") or 0.0, "case", case))
+    entries.sort(key=lambda item: item[0], reverse=True)
+    return entries[:limit]
+
+
+async def _send_history_actions():
+    entries = _history_entries()
+    if not entries:
+        await cl.Message(content="暂无历史会话或历史运行；上传图片即可开始，完成后会自动保存会话记录。").send()
         return
-    actions = [_action("replay_case", {"path": row["path"]}, row["name"]) for row in cases]
-    await cl.Message(content="选择一个历史运行进行只读回放（不调用模型、不产生费用）：",
+    actions = []
+    for _, kind, row in entries:
+        if kind == "session":
+            label = f"会话 · {row['title']} · {sessions.format_time(row.get('updated_at'))}"
+            actions.append(_action("open_session", {"path": row["path"]}, label))
+        else:
+            actions.append(_action("replay_case", {"path": row["path"]}, f"运行 · {row['name']}"))
+    await cl.Message(content="历史会话与运行（点击打开；只读，不调用模型、不产生费用）：",
                      actions=actions).send()
 
 
@@ -315,10 +431,14 @@ async def _start_chat_settings():
 @cl.on_chat_start
 async def on_chat_start():
     cl.user_session.set("settings", dict(DEFAULT_SETTINGS))
+    try:
+        cl.user_session.set("session_store", sessions.SessionStore.create())
+    except OSError as exc:
+        logger.warning("创建会话记录失败：%s", exc)
     state = _state()
     await cl.Message(content=presentation.intro_markdown()).send()
     await _start_chat_settings()
-    await _send_replay_actions()
+    await _send_history_actions()
     # 进入会话即弹出上传卡片，不需要用户先发一条消息。
     await _run_flow(state)
 
@@ -335,12 +455,120 @@ async def on_settings_update(settings):
 @cl.on_chat_end
 async def on_chat_end():
     try:
+        store = _session_store()
+        if store is not None and not store.has_content:
+            try:
+                store.path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        if store is not None and store.data.get("status") == "running":
+            for run in list(store.data.get("runs") or []):
+                if isinstance(run, dict) and run.get("status") == "running":
+                    store.finish_run(run.get("case_root"), "interrupted")
+            store.update(status="interrupted")
+            store.event("error", "会话已关闭，本次运行可能被中断。")
         state = cl.user_session.get("state") or {}
         runner = state.get("runner") if isinstance(state, dict) else None
         if runner is not None:
             await runner.terminate()
     except Exception:  # noqa: BLE001 - 会话关闭时尽力清理
         pass
+
+
+async def _render_session(record, pause=0.02):
+    """只读展示一条历史会话：摘要、保存的输入图像、事件和关联运行。"""
+    title = record.get("title") or "未命名会话"
+    lines = [
+        f"### 历史会话 · {title}",
+        "",
+        f"- 创建时间：{sessions.format_time(record.get('created_at')) or '—'}",
+        f"- 更新时间：{sessions.format_time(record.get('updated_at')) or '—'}",
+        f"- 状态：{sessions.status_label(record.get('status'))}",
+    ]
+    if record.get("subject"):
+        lines.append(f"- 样品：{record['subject']}")
+    views = record.get("views") or []
+    runs = record.get("runs") or []
+    upload_count = record.get("upload_count") or len(views)
+    lines.append(f"- 图像：{upload_count} 张 ｜ 关联运行：{len(runs)} 次")
+    await cl.Message(content="\n".join(lines)).send()
+
+    elements = []
+    for view in views:
+        if not isinstance(view, dict):
+            continue
+        path = view.get("preview") or view.get("path")
+        if not path or Path(str(path)).suffix.lower() in (".tif", ".tiff"):
+            continue
+        if Path(str(path)).is_file():
+            elements.append(cl.Image(path=str(path), name=view.get("view") or "图像",
+                                     display="inline"))
+    if elements:
+        await cl.Message(content=f"**已保存图像** · {len(elements)} 张",
+                         elements=elements).send()
+        if pause:
+            await asyncio.sleep(pause)
+
+    for event in (record.get("events") or [])[:100]:
+        if not isinstance(event, dict):
+            continue
+        text = str(event.get("text") or "").strip()
+        if not text:
+            continue
+        kind = event.get("kind")
+        if kind == "user":
+            content = f"**用户**：{text}"
+        elif kind == "error":
+            content = f"**错误**：{text}"
+        else:
+            content = text
+        await cl.Message(content=content).send()
+        if pause:
+            await asyncio.sleep(pause)
+
+    if not runs:
+        await cl.Message(content="该会话没有关联运行记录。").send()
+        return
+    output_root = _output_root().resolve()
+    for index, run in enumerate(runs, 1):
+        if not isinstance(run, dict):
+            continue
+        case_root = run.get("case_root")
+        subject = run.get("subject") or record.get("subject") or "未命名"
+        await cl.Message(content=f"### 运行 {index} · {subject}（{sessions.status_label(run.get('status'))}）").send()
+        if not case_root:
+            await cl.Message(content="该运行没有记录 case 目录。").send()
+            continue
+        try:
+            path = Path(str(case_root)).resolve()
+            path.relative_to(output_root)
+        except (OSError, ValueError):
+            await cl.Message(content=f"case 目录不在当前输出根内：`{case_root}`").send()
+            continue
+        if not path.is_dir():
+            await cl.Message(content=f"case 目录不存在：`{path}`").send()
+            continue
+        view = await _render_case(path, {"emitted": set()}, pause=pause)
+        if not (view.get("report") or {}).get("available"):
+            await cl.Message(content="该运行未生成判别报告，已展示现有推理过程。").send()
+
+
+@cl.action_callback("open_session")
+async def on_open_session(action):
+    payload = action.payload if isinstance(action.payload, dict) else {}
+    try:
+        record = sessions.SessionStore.load(payload.get("path"))
+    except (TypeError, ValueError, OSError, FileNotFoundError) as exc:
+        await cl.Message(content=f"无法打开历史会话：{exc}").send()
+        return
+    state = _state()
+    if state.get("active"):
+        ask_task = state.get("ask_task")
+        if ask_task is None or ask_task.done():
+            await cl.Message(content="当前流程正在运行，请先停止或等待完成后再打开历史会话。").send()
+            return
+        await cl.Message(content="上传卡片仍然有效；以下为历史会话回放（只读，不调用模型）。").send()
+    await _render_session(record)
 
 
 @cl.action_callback("replay_case")
@@ -377,6 +605,8 @@ async def on_replay(action):
 @cl.on_stop
 async def on_stop():
     """Chainlit 在用户点击输入框停止按钮时调用；消息 Action 在任务运行期间会被禁用。"""
+    _session_event("user", "停止当前任务")
+    _session_status("cancelled")
     state = _state()
     state["cancelled"] = True
     runner = state.get("runner")
@@ -387,6 +617,9 @@ async def on_stop():
 @cl.on_message
 async def on_message(message: cl.Message):
     state = _state()
+    text = str(getattr(message, "content", "") or "").strip()
+    if text:
+        _session_event("user", text)
     if state.get("active"):
         await cl.Message(content="当前流程正在等待上传或运行，请按页面提示操作。").send()
         return
@@ -399,7 +632,7 @@ async def _run_flow(state):
         return
     state["active"] = True
     state.update({"running": True, "cancelled": False, "emitted": set(),
-                  "runner": None, "case_root": None})
+                  "runner": None, "case_root": None, "run_recorded": False})
     try:
         await _start_flow(state)
     except asyncio.CancelledError:
@@ -419,6 +652,7 @@ async def _run_flow(state):
 
 async def _start_flow(state):
     _ensure_upload_dir()
+    # 上传等待单独成任务：回放可借此判断流程只是等待上传，而不是已在运行。
     # 上传等待单独成任务：回放可借此判断流程只是等待上传，而不是已在运行。
     ask_task = asyncio.create_task(cl.AskFileMessage(
         content="请上传同一样品的显微图像（可多张；上传顺序即视野顺序）",
@@ -441,31 +675,46 @@ async def _start_flow(state):
     finally:
         state["ask_task"] = None
     if not files:
+        _session_event("error", "未收到图片，已取消本次任务。")
+        _session_status("cancelled")
         await cl.Message(content="未收到图片，已取消本次任务。").send()
         return
 
     sources = [(item.name, Path(item.path)) for item in files]
+    _session_event("user", f"上传 {len(sources)} 张：{'、'.join(name for name, _ in sources)}")
+    _session_upload_count(len(sources))
+    _session_status("waiting_tag")
     errors = inputs.validate_selection([name for name, _ in sources])
     if errors:
-        await cl.Message(content="上传校验失败：\n" + "\n".join(f"- {item}" for item in errors)).send()
+        detail = "上传校验失败：\n" + "\n".join(f"- {item}" for item in errors)
+        _session_event("error", detail)
+        _session_status("cancelled")
+        await cl.Message(content=detail).send()
         return
 
     subject = await _ask_tag("请输入样品代号（1-16 位中文/字母/数字/连字符），例如 S07", "测试对象")
     if subject is None:
+        _session_status("cancelled")
         return
+    _session_subject(subject)
     # 测试目的不影响鉴别，统一登记为默认用途，不再打断上传流程。
     purpose = "显微鉴别"
 
     config = await _resolve_config()
     if config is None:
+        _session_event("error", "解释器或输出配置检查未通过，已取消本次任务。")
+        _session_status("cancelled")
         return
 
     upload_dir = UPLOAD_ROOT / f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:6]}"
     try:
         rows = inputs.stage_uploads(sources, upload_dir)
     except inputs.InputError as exc:
+        _session_event("error", f"上传处理失败：{exc}")
+        _session_status("cancelled")
         await cl.Message(content=f"上传处理失败：{exc}").send()
         return
+    _session_views(rows, upload_dir)
     await cl.Message(
         content=presentation.manifest_markdown(rows, upload_dir),
         elements=[cl.Image(path=row.get("preview") or str(upload_dir / row["view"]),
@@ -486,41 +735,64 @@ async def _start_flow(state):
 
     await cl.Message(content="正在创建 case 并执行环境检查；通过后自动进入鉴别。"
                             "运行期间可点击输入框右侧的停止按钮取消。").send()
+    _session_event("assistant", "正在创建 case 并执行环境检查；通过后自动进入鉴别。")
+    _session_status("running")
     live_started = time.time()
     code, case_root, cancelled = await _run_live(
         runner, config, subject, live_started,
         _existing_cases(config["output_root"], "实测", subject), state)
+    _record_session_run(case_root or state.get("case_root"), subject, state)
     if cancelled:
+        _finish_session_run(case_root or state.get("case_root"), "cancelled")
+        _session_event("assistant", "已取消：本次运行未完成，已渲染内容保留。")
+        _session_status("cancelled")
         await cl.Message(content="已取消：本次运行未完成，已渲染内容保留；case 终态由后端记录。").send()
         return
     if code is None:
+        _finish_session_run(case_root or state.get("case_root"), "failed")
+        _session_event("error", "无法启动后端进程。")
+        _session_status("failed")
         return
     if code != 0:
+        _finish_session_run(case_root, "failed")
+        _session_status("failed")
         doctor, _ = (artifacts.read_json_safe(Path(case_root) / "doctor.json")
                      if case_root else (None, None))
         if isinstance(doctor, dict) and doctor.get("ready") is False:
+            _session_event("error", "环境预检未通过，未进入模型推理。")
             await cl.Message(content=presentation.doctor_markdown(doctor)).send()
             return
         tail = runner.stderr_text().strip()[-1500:]
+        _session_event("error", f"后端进程退出码 {code}。")
         await cl.Message(content=f"后端进程退出码 {code}。" +
                                 (f"\n\n```text\n{tail}\n```" if tail else "")).send()
+    else:
+        _finish_session_run(case_root, "completed")
+        _session_status("completed")
+        _session_event("assistant", "鉴别完成。")
     view = artifacts.build_view(case_root) if case_root else None
     if view is None:
+        _session_event("error", "任务结束，但未发现本次 case 目录。")
         await cl.Message(content="任务结束，但未发现本次 case 目录。").send()
     elif not (view.get("report") or {}).get("available"):
+        _session_event("error", "任务结束，但未找到判别报告。")
         await cl.Message(content="任务结束，但未找到判别报告；上方为已取得的过程信息。").send()
 
 
 async def _ask_tag(prompt, label):
     """最多 3 次；容忍把提示语一起输入，例如“样品代号：S05”。"""
+    _session_event("assistant", prompt)
     for attempt in range(3):
         question = prompt if attempt == 0 else f"{prompt}（请只输入代号本身，例如 S07）"
         result = await cl.AskUserMessage(content=question, timeout=300).send()
         value = _answer(result)
+        _session_event("user", value or "（空）")
         error = inputs.validate_tag(label, value)
         if not error:
             return inputs.normalize_tag(value)
+        _session_event("error", f"{error}；请重试（第 {attempt + 2}/3 次）。")
         await cl.Message(content=f"{error}；请重试（第 {attempt + 2}/3 次）。").send()
+    _session_event("error", "未获得合法短标签，已取消本次上传。")
     await cl.Message(content="未获得合法短标签，已取消本次上传。").send()
     return None
 
@@ -529,18 +801,21 @@ async def _resolve_config():
     settings = _settings()
     a_python = str(settings.get("a_python") or "").strip() or _detect_a_python()
     if not a_python:
-        result = await cl.AskUserMessage(
-            content="未自动找到 A 解释器（默认查找 .venv/vision/bin/python）。"
-                    "请填写路径；相对路径按项目根解析。",
-            timeout=600).send()
+        prompt = ("未自动找到 A 解释器（默认查找 .venv/vision/bin/python）。"
+                  "请填写路径；相对路径按项目根解析。")
+        _session_event("assistant", prompt)
+        result = await cl.AskUserMessage(content=prompt, timeout=600).send()
         a_python = _answer(result)
+        _session_event("user", a_python or "（空）")
     a_path = _resolve(a_python)
     if a_path is None or not a_path.exists():
+        _session_event("error", f"A 解释器不存在：{a_python or '（空）'}")
         await cl.Message(content=f"A 解释器不存在：`{a_python or '（空）'}`。"
                                 "请在设置面板填写后重试。").send()
         return None
     agent_python = _resolve(settings.get("agent_python")) or Path(sys.executable)
     if not Path(agent_python).exists():
+        _session_event("error", f"后端解释器不存在：{agent_python}")
         await cl.Message(content=f"后端解释器不存在：`{agent_python}`").send()
         return None
     settings["a_python"] = str(a_path)
@@ -605,6 +880,8 @@ async def _run_live(runner, config, subject, live_started, existing, state):
                 case_root = artifacts.find_case_dir(config["output_root"], "实测", subject,
                                                     since=live_started, exclude=existing)
                 state["case_root"] = str(case_root) if case_root else None
+            if case_root is not None and not state.get("run_recorded"):
+                _record_session_run(case_root, subject, state)
             if case_root is not None:
                 view = await _render_case(case_root, state)
             await _update_live_step(live_step, view, running=True)
@@ -638,6 +915,8 @@ async def _run_live(runner, config, subject, live_started, existing, state):
         return code, case_root, cancelled
     except asyncio.CancelledError:
         state["cancelled"] = True
+        _finish_session_run(state.get("case_root"), "cancelled")
+        _session_status("cancelled")
         await runner.terminate()
         raise
     finally:
