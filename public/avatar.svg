@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="中药材显微鉴别">
+  <circle cx="32" cy="32" r="32" fill="#1b5e20"/>
+  <path d="M18 41c0-12 10-22 28-22-2 18-14 28-28 22z" fill="#a5d6a7"/>
+  <path d="M18 46c8-6 16-10 26-14" fill="none" stroke="#e8f5e9" stroke-width="3" stroke-linecap="round"/>
+</svg>

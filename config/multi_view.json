@@ -33,7 +33,7 @@
       "physical_parallel": true,
       "identity_group_execution": true,
       "observation_group_execution": true,
-      "python": ".venv/vision/Scripts/python.exe",
+      "python": ".venv/vision/bin/python",
       "detector": "yolo",
       "targeted_recovery": true,
       "max_parallel": 4,
