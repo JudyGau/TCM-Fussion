@@ -715,7 +715,12 @@ async def on_chat_start():
         cl.user_session.set("session_store", sessions.SessionStore(selected))
         cl.user_session.set("session_owned", False)
         await _start_chat_settings()
-        await _render_session(record, selected)
+        logger.info("开始渲染历史会话：%s", selected)
+        try:
+            await _render_session(record, selected)
+        except Exception:  # noqa: BLE001 - 记录异常，便于定位前端显示中断
+            logger.exception("渲染历史会话失败：%s", selected)
+            raise
         return
 
     cl.user_session.set("session_owned", True)
@@ -741,9 +746,10 @@ async def on_settings_update(settings):
 
 @cl.on_chat_end
 async def on_chat_end():
+    store = _session_store()
+    logger.info("页面会话结束：%s", getattr(store, "id", "") or "-")
     _cancel_session_watch()
     try:
-        store = _session_store()
         if not _session_owned():
             # 会话查看页只读，不修改会话状态，也不终止后台运行。
             return
@@ -762,8 +768,9 @@ async def on_chat_end():
         pass
 
 
-async def _render_session(record, session_id):
+async def _render_session(record, session_id, pause=0.01):
     """在主界面显示一条会话：摘要、图像、事件与关联运行。"""
+    started = time.perf_counter()
     title = record.get("title") or "未命名会话"
     lines = [
         f"### 会话 · {title}",
@@ -792,6 +799,8 @@ async def _render_session(record, session_id):
     if elements:
         await cl.Message(content=f"**已保存图像** · {len(elements)} 张",
                          elements=elements).send()
+        if pause:
+            await asyncio.sleep(pause)
 
     for event in (record.get("events") or [])[:100]:
         if not isinstance(event, dict):
@@ -807,6 +816,8 @@ async def _render_session(record, session_id):
         else:
             content = text
         await cl.Message(content=content).send()
+        if pause:
+            await asyncio.sleep(pause)
 
     output_root = _output_root().resolve()
     rendered = set()
@@ -819,6 +830,8 @@ async def _render_session(record, session_id):
             continue
         subject = run.get("subject") or record.get("subject") or "未命名"
         await cl.Message(content=f"### 运行 {index} · {subject}（{sessions.status_label(status)}）").send()
+        if pause:
+            await asyncio.sleep(pause)
         if not case_root:
             await cl.Message(content="该运行没有记录 case 目录。").send()
             continue
@@ -834,7 +847,7 @@ async def _render_session(record, session_id):
         marker = str(path)
         if marker in rendered:
             continue
-        view = await _render_case(path, {"emitted": set()})
+        view = await _render_case(path, {"emitted": set()}, pause=pause)
         rendered.add(marker)
         if not (view.get("report") or {}).get("available"):
             await cl.Message(content="该运行未生成判别报告，已展示现有推理过程。").send()
@@ -852,6 +865,11 @@ async def _render_session(record, session_id):
         )
     elif not runs:
         await cl.Message(content="该会话没有关联运行记录。").send()
+    status = record.get("status")
+    if not has_running and status in ("completed", "failed", "cancelled", "interrupted"):
+        await cl.Message(content=f"**会话状态**：{sessions.status_label(status)}").send()
+    logger.info("历史会话渲染完成：%s，%.1f 秒，%d 次运行",
+                session_id, time.perf_counter() - started, len(runs))
 
 
 async def _watch_session(session_id, rendered, pause=0.02):
@@ -950,6 +968,13 @@ async def _watch_session(session_id, rendered, pause=0.02):
             await status_message.update()
     except asyncio.CancelledError:
         raise
+    except Exception:  # noqa: BLE001 - 页面同步失败时提示刷新，避免静默停更
+        logger.exception("会话同步任务失败：%s", session_id)
+        try:
+            status_message.content = "**会话同步中断，请刷新页面**"
+            await status_message.update()
+        except Exception:  # noqa: BLE001 - 连接已断开时无法提示
+            pass
     finally:
         for state in states.values():
             task = state.pop("stream_task", None)

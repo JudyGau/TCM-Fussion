@@ -436,3 +436,35 @@ body.tcm-sidebar-open #root {
   background: rgba(148, 163, 184, 0.12);
   border-radius: 4px;
 }
+
+/* 离开底部后出现，点击恢复跟随并跳到最新内容。 */
+#tcm-scroll-latest {
+  position: fixed;
+  right: 24px;
+  bottom: 104px;
+  z-index: 60;
+  display: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-size: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+  cursor: pointer;
+}
+
+#tcm-scroll-latest.visible {
+  display: block;
+}
+
+#tcm-scroll-latest:hover {
+  border-color: hsl(var(--primary));
+}
+
+@media (max-width: 900px) {
+  #tcm-scroll-latest {
+    right: 12px;
+    bottom: 96px;
+  }
+}

@@ -28,6 +28,8 @@
 
   /* 自动跟随：会话查看页会持续追加步骤，滚动容器保持底部。 */
   let followUntil = readCookie() ? Date.now() + FOLLOW_MS : 0;
+  const pageLoadedAt = Date.now();
+  let lastActivityAt = Date.now();
   const findScroller = () => {
     const nodes = Array.from(document.querySelectorAll(SCROLLER_SELECTOR));
     return nodes.find((el) => el.scrollHeight > el.clientHeight + 8) || nodes[0] || null;
@@ -51,11 +53,32 @@
       stopFollowing();
     }
   });
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest || !event.target.closest(`#${SIDEBAR_ID}`)) {
-      stopFollowing();
+
+  /* “回到底部”按钮：滚动离开底部后显示，点击后恢复跟随并跳到最新内容。 */
+  const SCROLL_LATEST_ID = "tcm-scroll-latest";
+  const updateScrollLatest = () => {
+    const button = document.getElementById(SCROLL_LATEST_ID);
+    const el = findScroller();
+    if (!button || !el) {
+      return;
     }
-  }, true);
+    button.classList.toggle("visible", !!readCookie() && !isNearBottom(el));
+  };
+  const ensureScrollLatest = () => {
+    if (document.getElementById(SCROLL_LATEST_ID)) {
+      return;
+    }
+    const button = document.createElement("button");
+    button.id = SCROLL_LATEST_ID;
+    button.type = "button";
+    button.textContent = "回到底部";
+    button.addEventListener("click", () => {
+      followUntil = Date.now() + FOLLOW_MS;
+      scrollToBottom();
+      updateScrollLatest();
+    });
+    document.body.appendChild(button);
+  };
 
   /* 图片懒加载：缩略图进入视口并停留片刻才请求，避免自动跟随过程中逐张加载。 */
   const LAZY_MARGIN = 200;
@@ -220,9 +243,13 @@
     rail.classList.toggle("visible", headings.length > 0);
     if (scroller && !scroller.dataset.tcmRunSpy) {
       scroller.dataset.tcmRunSpy = "1";
-      scroller.addEventListener("scroll", () => requestAnimationFrame(updateActiveRun), { passive: true });
+      scroller.addEventListener("scroll", () => {
+        requestAnimationFrame(updateActiveRun);
+        requestAnimationFrame(updateScrollLatest);
+      }, { passive: true });
     }
     updateActiveRun();
+    updateScrollLatest();
   };
 
   const scheduleRunRail = () => {
@@ -235,16 +262,23 @@
     }, 150);
   };
 
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((mutations) => {
     scheduleRunRail();
     const el = findScroller();
     if (!el) {
       return;
     }
+    if (mutations.some((mutation) => el.contains(mutation.target))) {
+      lastActivityAt = Date.now();
+    }
+    updateScrollLatest();
     if (Date.now() > followUntil && !isNearBottom(el)) {
       return;
     }
-    requestAnimationFrame(scrollToBottom);
+    requestAnimationFrame(() => {
+      scrollToBottom();
+      updateScrollLatest();
+    });
   });
 
   /* 侧栏 */
@@ -499,6 +533,95 @@
     }
   };
 
+  const FINISHED_STATUSES = new Set(["completed", "failed", "cancelled", "interrupted"]);
+  let reloadingFinishedSession = false;
+  const statusStorageKey = (id) => `tcm_session_status:${id}`;
+  const readStoredStatus = (id) => {
+    try {
+      return sessionStorage.getItem(statusStorageKey(id)) || "";
+    } catch (error) {
+      return "";
+    }
+  };
+  const storeStatus = (id, status) => {
+    try {
+      sessionStorage.setItem(statusStorageKey(id), status);
+    } catch (error) {
+      // sessionStorage 不可用时只影响兜底刷新，不影响侧栏本身。
+    }
+  };
+  // 当前会话从“运行中”变为终态时整页刷新，补齐可能停止同步的聊天区。
+  const reloadFinishedSession = (sessions) => {
+    const currentId = readCookie();
+    if (!currentId || reloadingFinishedSession) {
+      return;
+    }
+    const row = sessions.find((item) => item && item.id === currentId);
+    if (!row) {
+      return;
+    }
+    const status = String(row.status || "");
+    if (readStoredStatus(currentId) === "running" && FINISHED_STATUSES.has(status)) {
+      storeStatus(currentId, status);
+      reloadingFinishedSession = true;
+      window.location.reload();
+      return;
+    }
+    storeStatus(currentId, status);
+  };
+
+  const incompleteKey = (id, status) => `tcm_session_incomplete:${id}:${status}`;
+  const terminalMarkerPresent = (label) => {
+    const scroller = findScroller();
+    return !!scroller && !!label && scroller.innerText.includes(`会话状态：${label}`);
+  };
+  // 页面停在半途时（例如渲染中断），会话已结束且长时间无新内容则重放一次。
+  const reloadIncompleteSession = (sessions) => {
+    const currentId = readCookie();
+    if (!currentId || reloadingFinishedSession) {
+      return;
+    }
+    const row = sessions.find((item) => item && item.id === currentId);
+    if (!row) {
+      return;
+    }
+    const status = String(row.status || "");
+    if (status === "running") {
+      try {
+        FINISHED_STATUSES.forEach((value) => {
+          sessionStorage.removeItem(incompleteKey(currentId, value));
+        });
+      } catch (error) {
+        // sessionStorage 不可用时忽略。
+      }
+      return;
+    }
+    if (!FINISHED_STATUSES.has(status)) {
+      return;
+    }
+    const label = String(row.status_label || "");
+    if (!label || terminalMarkerPresent(label)) {
+      return;
+    }
+    try {
+      if (sessionStorage.getItem(incompleteKey(currentId, status))) {
+        return;
+      }
+    } catch (error) {
+      return;
+    }
+    if (Date.now() - pageLoadedAt < 25000 || Date.now() - lastActivityAt < 15000) {
+      return;
+    }
+    try {
+      sessionStorage.setItem(incompleteKey(currentId, status), "1");
+    } catch (error) {
+      return;
+    }
+    reloadingFinishedSession = true;
+    window.location.reload();
+  };
+
   const loadSessions = async () => {
     try {
       const response = await fetch(`/public/sessions.json?t=${Date.now()}`, { cache: "no-store" });
@@ -507,7 +630,10 @@
         return;
       }
       const payload = await response.json();
-      render(Array.isArray(payload.sessions) ? payload.sessions : []);
+      const sessions = Array.isArray(payload.sessions) ? payload.sessions : [];
+      reloadFinishedSession(sessions);
+      reloadIncompleteSession(sessions);
+      render(sessions);
     } catch (error) {
       render([]);
     }
@@ -515,9 +641,11 @@
 
   const start = () => {
     ensureSidebar();
+    ensureScrollLatest();
     loadSessions();
     setInterval(loadSessions, 5000);
     refreshRunRail();
+    updateScrollLatest();
     if (readCookie()) {
       requestAnimationFrame(scrollToBottom);
     }
