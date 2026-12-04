@@ -57,6 +57,86 @@
     }
   }, true);
 
+  /* 图片懒加载：缩略图进入视口并停留片刻才请求，避免自动跟随过程中逐张加载。 */
+  const LAZY_MARGIN = 200;
+  const LAZY_DELAY = 180;
+  let lazyObserver = null;
+  const lazyTimers = new WeakMap();
+  const loadLazyImage = (img) => {
+    const src = img.dataset.tcmSrc;
+    if (src) {
+      delete img.dataset.tcmSrc;
+      img.src = src;
+    }
+    img.classList.remove("tcm-lazy-pending");
+  };
+  const ensureLazyObserver = () => {
+    if (lazyObserver) {
+      return lazyObserver;
+    }
+    lazyObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const img = entry.target;
+        if (entry.isIntersecting) {
+          if (!lazyTimers.has(img)) {
+            lazyTimers.set(img, setTimeout(() => {
+              lazyTimers.delete(img);
+              lazyObserver.unobserve(img);
+              loadLazyImage(img);
+            }, LAZY_DELAY));
+          }
+        } else {
+          const timer = lazyTimers.get(img);
+          if (timer) {
+            clearTimeout(timer);
+            lazyTimers.delete(img);
+          }
+        }
+      });
+    }, { rootMargin: `${LAZY_MARGIN}px 0px` });
+    return lazyObserver;
+  };
+  const prepareLazyImage = (img) => {
+    if (img.dataset.tcmLazy) {
+      return;
+    }
+    const src = img.getAttribute("src") || "";
+    if (!src.includes("/thumb?")) {
+      return;
+    }
+    img.dataset.tcmLazy = "1";
+    img.loading = "lazy";
+    img.decoding = "async";
+    if (img.complete && img.naturalWidth > 0) {
+      return;
+    }
+    img.dataset.tcmSrc = src;
+    img.removeAttribute("src");
+    img.classList.add("tcm-lazy-pending");
+    ensureLazyObserver().observe(img);
+  };
+  const scanLazyImages = (root) => {
+    if (!root || !root.querySelectorAll) {
+      return;
+    }
+    root.querySelectorAll('img[src*="/thumb?"]').forEach(prepareLazyImage);
+  };
+  scanLazyImages(document);
+  new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      mutation.addedNodes.forEach((node) => {
+        if (!(node instanceof Element)) {
+          return;
+        }
+        if (node.tagName === "IMG") {
+          prepareLazyImage(node);
+        } else {
+          scanLazyImages(node);
+        }
+      });
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+
   /* 右侧运行导航：会话里的每个“运行 N”标题对应一个点，悬浮显示标题。 */
   const RUN_RAIL_ID = "tcm-run-rail";
   const RUN_HEADING_PATTERN = /^运行\s*\d+\s*·/;

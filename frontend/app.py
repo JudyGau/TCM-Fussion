@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
 import sys
@@ -71,6 +72,87 @@ _IMAGE_MIME = {
     ".tif": "image/tiff",
     ".tiff": "image/tiff",
 }
+THUMB_ROOT = PROJECT_ROOT / "frontend_runtime" / "thumbs"
+THUMB_WIDTH = 960
+# 只有本进程生成过 URL 的图片才能通过 /thumb 读取，避免暴露任意本地文件。
+_THUMB_ALLOWED = set()
+
+
+def _thumb_url(path, width=THUMB_WIDTH):
+    """把本地图片转成受控的缩略图 URL；不支持的类型返回空串。"""
+    try:
+        target = Path(str(path)).expanduser().resolve()
+    except (OSError, ValueError):
+        return ""
+    if not target.is_file() or target.suffix.lower() not in _IMAGE_MIME:
+        return ""
+    _THUMB_ALLOWED.add(str(target))
+    return f"/thumb?path={quote(str(target), safe='')}&w={width}"
+
+
+def _thumb_cache_path(target, width):
+    stat = target.stat()
+    digest = hashlib.sha256(
+        f"{target}|{stat.st_mtime_ns}|{stat.st_size}|{width}".encode("utf-8")
+    ).hexdigest()
+    return THUMB_ROOT / f"{digest}.jpg"
+
+
+def _make_thumb(source, target, width):
+    """生成不宽于 ``width`` 的 JPEG 缩略图；原图已足够小则返回 False。"""
+    from PIL import Image, ImageOps
+
+    with Image.open(source) as image:
+        image = ImageOps.exif_transpose(image)
+        if image.width <= width and source.stat().st_size <= 400 * 1024:
+            return False
+        if image.width > width:
+            image.thumbnail((width, width * 4), Image.LANCZOS)
+        if image.mode in ("RGBA", "LA", "P"):
+            rgba = image.convert("RGBA")
+            background = Image.new("RGB", rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.split()[-1])
+            image = background
+        else:
+            image = image.convert("RGB")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f"{target.stem}.{uuid.uuid4().hex}.tmp.jpg")
+        image.save(temporary, "JPEG", quality=82, optimize=True)
+        temporary.replace(target)
+    return True
+
+
+async def _serve_thumb(path: str = "", w: int = THUMB_WIDTH):
+    """提供展示用缩略图，并允许浏览器跨页面刷新缓存。"""
+    try:
+        target = Path(path).expanduser().resolve()
+        width = min(max(int(w or THUMB_WIDTH), 64), 1600)
+    except (OSError, TypeError, ValueError):
+        raise HTTPException(status_code=404)
+    mime = _IMAGE_MIME.get(target.suffix.lower())
+    if not mime or not target.is_file() or str(target) not in _THUMB_ALLOWED:
+        raise HTTPException(status_code=404)
+    cached = _thumb_cache_path(target, width)
+    try:
+        if not cached.is_file() or cached.stat().st_mtime_ns < target.stat().st_mtime_ns:
+            created = await asyncio.to_thread(_make_thumb, target, cached, width)
+            if not created:
+                return FileResponse(target, media_type=mime,
+                                    headers={"Cache-Control": "public, max-age=86400"})
+    except Exception:  # noqa: BLE001 - 缺少 Pillow 或图片损坏时回退原图
+        logger.warning("缩略图生成失败：%s", target, exc_info=True)
+        return FileResponse(target, media_type=mime)
+    return FileResponse(cached, media_type="image/jpeg",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+
+def _image_element(path, name):
+    """内嵌图片优先使用缩略图，原图仅在缩略图不可用时回退。"""
+    url = _thumb_url(path)
+    if url:
+        return cl.Image(url=url, name=name, display="inline")
+    return cl.Image(path=str(path), name=name, display="inline")
+
 
 
 async def _serve_crop(path: str = ""):
@@ -132,6 +214,8 @@ async def _delete_session(session_id: str):
 
 # Chainlit 的兜底路由会吞掉后注册的路径，这些路由需插到路由表最前面。
 cl.server.app.add_api_route("/crop", _serve_crop, methods=["GET"])
+cl.server.app.router.routes.insert(0, cl.server.app.router.routes.pop())
+cl.server.app.add_api_route("/thumb", _serve_thumb, methods=["GET"])
 cl.server.app.router.routes.insert(0, cl.server.app.router.routes.pop())
 cl.server.app.add_api_route("/sessions/{session_id}/rename", _rename_session, methods=["POST"])
 cl.server.app.router.routes.insert(0, cl.server.app.router.routes.pop())
@@ -331,7 +415,7 @@ def _action(name, payload, label):
 
 def _crop_markdown(path, label):
     """工具步骤内的输入裁图：标题 + Markdown 图片，位于结果文本之前。"""
-    url = "/crop?path=" + quote(str(path), safe="")
+    url = _thumb_url(path) or ("/crop?path=" + quote(str(path), safe=""))
     return f"**输入裁图** · {label}\n\n![输入裁图 · {label}]({url})"
 
 
@@ -352,7 +436,7 @@ async def _emit_images(rows, emitted, settle):
             for image in chunk:
                 emitted.add(image["key"])
                 if Path(image["path"]).is_file():
-                    elements.append(cl.Image(path=image["path"], name=image["name"], display="inline"))
+                    elements.append(_image_element(image["path"], image["name"]))
             caption = f"**{stage}**"
             label = artifacts.view_label(chunk)
             if label:
@@ -469,8 +553,9 @@ async def _emit_new(view, state, pause=0.0):
                         if event["kind"] == "thought"
                         and f"thought:{event['thought']['index']}" not in emitted]
     last_thought = pending_thoughts[-1] if pending_thoughts else None
-    # 运行中逐轮模拟流式；历史回放只让最后一轮流式，避免整页重放过慢。
-    stream_thoughts = (view.get("case") or {}).get("status") == "running" and len(pending_thoughts) <= 2
+    # 运行中逐轮模拟流式；已结束的历史回放直接展示完整文本，避免长会话重放过慢。
+    running = (view.get("case") or {}).get("status") == "running"
+    stream_thoughts = running and len(pending_thoughts) <= 2
     for event in timeline:
         if event["kind"] == "thought":
             thought = event["thought"]
@@ -489,7 +574,7 @@ async def _emit_new(view, state, pause=0.0):
                                default_open=True) as step:
                 if streamed:
                     step.output = presentation.thought_markdown(thought)
-                elif key == last_thought or stream_thoughts:
+                elif (running and key == last_thought) or stream_thoughts:
                     await _stream_thought(step, thought)
                 else:
                     step.output = presentation.thought_markdown(thought)
@@ -518,7 +603,7 @@ async def _emit_new(view, state, pause=0.0):
             if image["key"] in emitted or not Path(image["path"]).is_file():
                 continue
             emitted.add(image["key"])
-            elements.append(cl.Image(path=image["path"], name=image["name"], display="inline"))
+            elements.append(_image_element(image["path"], image["name"]))
             groups[image["stage"]] = groups.get(image["stage"], 0) + 1
         input_image = None
         if isinstance(classification, dict):
@@ -677,7 +762,7 @@ async def on_chat_end():
         pass
 
 
-async def _render_session(record, session_id, pause=0.02):
+async def _render_session(record, session_id):
     """在主界面显示一条会话：摘要、图像、事件与关联运行。"""
     title = record.get("title") or "未命名会话"
     lines = [
@@ -703,13 +788,10 @@ async def _render_session(record, session_id, pause=0.02):
         if not path or Path(str(path)).suffix.lower() in (".tif", ".tiff"):
             continue
         if Path(str(path)).is_file():
-            elements.append(cl.Image(path=str(path), name=view.get("view") or "图像",
-                                     display="inline"))
+            elements.append(_image_element(path, view.get("view") or "图像"))
     if elements:
         await cl.Message(content=f"**已保存图像** · {len(elements)} 张",
                          elements=elements).send()
-        if pause:
-            await asyncio.sleep(pause)
 
     for event in (record.get("events") or [])[:100]:
         if not isinstance(event, dict):
@@ -725,8 +807,6 @@ async def _render_session(record, session_id, pause=0.02):
         else:
             content = text
         await cl.Message(content=content).send()
-        if pause:
-            await asyncio.sleep(pause)
 
     output_root = _output_root().resolve()
     rendered = set()
@@ -754,7 +834,7 @@ async def _render_session(record, session_id, pause=0.02):
         marker = str(path)
         if marker in rendered:
             continue
-        view = await _render_case(path, {"emitted": set()}, pause=pause)
+        view = await _render_case(path, {"emitted": set()})
         rendered.add(marker)
         if not (view.get("report") or {}).get("available"):
             await cl.Message(content="该运行未生成判别报告，已展示现有推理过程。").send()
@@ -768,7 +848,7 @@ async def _render_session(record, session_id, pause=0.02):
             ).send()
         cl.user_session.set(
             "session_watch_task",
-            asyncio.create_task(_watch_session(session_id, rendered, pause=pause)),
+            asyncio.create_task(_watch_session(session_id, rendered, pause=0.02)),
         )
     elif not runs:
         await cl.Message(content="该会话没有关联运行记录。").send()
@@ -1031,8 +1111,7 @@ async def _start_flow(state):
     _session_views(rows, upload_dir)
     await cl.Message(
         content=presentation.manifest_markdown(rows, upload_dir),
-        elements=[cl.Image(path=row.get("preview") or str(upload_dir / row["view"]),
-                           name=row["view"], display="inline")
+        elements=[_image_element(row.get("preview") or upload_dir / row["view"], row["view"])
                   for row in rows],
     ).send()
 

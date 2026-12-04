@@ -428,3 +428,11 @@ body.tcm-sidebar-open #root {
   background: hsl(var(--primary)) !important;
   color: #fff !important;
 }
+
+/* 懒加载占位：图片尚未进入视口时保留一块灰色区域，减少滚动跳动。 */
+.tcm-lazy-pending {
+  min-width: 120px;
+  min-height: 160px;
+  background: rgba(148, 163, 184, 0.12);
+  border-radius: 4px;
+}

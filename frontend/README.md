@@ -37,6 +37,11 @@
 `frontend_runtime/sessions/_deleted.json` 墓碑，防止后台看护写回或旧 case 再次导入。
 删除当前打开的会话会清除 `tcm_session` cookie 并回到上传页。
 
+界面中的工具产物、输入裁图和会话图像通过 `/thumb` 读取缩略图（最长边 960 px 的
+JPEG，缓存在 `frontend_runtime/thumbs`）；`public/custom.js` 对缩略图做懒加载，
+进入视口并停留约 180 ms 后才请求。缩略图只用于界面展示，不修改 `运行结果/<case>`
+中的原图。
+
 ## 运行
 
 在本目录（项目根）下执行：
@@ -93,10 +98,10 @@ chainlit run frontend/app.py -w
 
 | 文件 | 职责 |
 | --- | --- |
-| `app.py` | Chainlit 入口：上传、设置、实跑（含环境检查）、轮询、会话查看、取消、规划思考实时增量展示 |
+| `app.py` | Chainlit 入口：上传、设置、实跑（含环境检查）、轮询、会话查看、取消、规划思考实时增量展示、缩略图路由 |
 | `artifacts.py` | 只读解析 case 产物（含规划思考隐藏思考、原始说明与流式增量）；半写 JSON 容忍 |
 | `sessions.py` | 文件式会话记录：事件、上传清单、运行关联、侧栏清单、旧 case 导入、重命名与删除墓碑 |
-| `public/custom.js` | 左侧历史会话栏（含重命名/删除菜单与对话框）、右侧运行导航、会话选择 cookie、会话查看页自动滚动 |
+| `public/custom.js` | 左侧历史会话栏（含重命名/删除菜单与对话框）、右侧运行导航、会话选择 cookie、会话查看页自动滚动、图片懒加载 |
 | `public/sidebar.css` | 侧栏与运行导航样式、状态样式与主区域偏移 |
 | `inputs.py` | 图像校验、短标签校验、`input_proof.json` 清单生成 |
 | `runner.py` | 后端 `multi-view` 子进程、输出收集、有界终止 |
