@@ -77,6 +77,48 @@ class SessionStoreTest(unittest.TestCase):
             ], Path(tmp) / "uploads")
             self.assertEqual(store.title, "S01 · 1 张")
 
+    def test_export_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "sessions"
+            first = sessions.SessionStore("first", root=root)
+            first.event("user", "第一个会话")
+            first.update(status="running")
+            second = sessions.SessionStore("second", root=root)
+            second.event("user", "第二个会话")
+            second.update(status="completed")
+            manifest = Path(tmp) / "manifest.json"
+            sessions.export_manifest(root=root, path=manifest)
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            self.assertEqual(data["schema"], "tcm-frontend-sessions/v1")
+            self.assertEqual(len(data["sessions"]), 2)
+            self.assertTrue(any(row["running"] for row in data["sessions"]))
+            self.assertTrue(any(row["status_label"] == "已完成" for row in data["sessions"]))
+
+    def test_ensure_legacy_imports_completed_case(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "运行结果"
+            case = output / "实测S01_12月3日10时00分00秒"
+            (case / "runs" / "fusion_x").mkdir(parents=True)
+            (case / "runs" / "fusion_x" / "report.md").write_text("# 报告\n", encoding="utf-8")
+            (case / "view_01.jpg").write_bytes(b"jpg")
+            (case / "interface_status.json").write_text(json.dumps({
+                "subject": "S01", "started_at": "2026-12-03T10:00:00+08:00",
+                "status": "completed",
+            }, ensure_ascii=False), encoding="utf-8")
+            (case / "input_proof.json").write_text(json.dumps({
+                "views": [{"view": "view_01.jpg", "sha256": "a" * 64}],
+            }, ensure_ascii=False), encoding="utf-8")
+            root = Path(tmp) / "sessions"
+            imported = sessions.ensure_legacy(output, root=root)
+            self.assertEqual(imported, 1)
+            files = list(root.glob("legacy-*.json"))
+            self.assertEqual(len(files), 1)
+            data = json.loads(files[0].read_text(encoding="utf-8"))
+            self.assertIn("S01", data["title"])
+            self.assertEqual(data["views"][0]["view"], "view_01.jpg")
+            self.assertEqual(data["runs"][0]["case_root"], str(case.resolve()))
+            self.assertEqual(sessions.ensure_legacy(output, root=root), 0)
+
     def test_load_rejects_path_outside_root(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "sessions"
