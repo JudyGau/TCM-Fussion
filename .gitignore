@@ -8,6 +8,8 @@ __pycache__/
 *.pth
 *.safetensors
 *.onnx
+# 分类器与 CNN 权重由 Git LFS 追踪并推送至局域网 LFS 服务器
+!/分类器设计权重与CNN权重/**/*.pt
 /分类器设计权重与CNN权重/*.log
 /流水线数据/
 /results/
