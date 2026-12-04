@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from frontend import sessions
 
@@ -43,6 +44,42 @@ class SessionStoreTest(unittest.TestCase):
             loaded = sessions.SessionStore.load(store.path, root=root)
             self.assertEqual(loaded["title"], "党参两张 · 2 张")
             self.assertEqual(loaded["runs"][0]["status"], "completed")
+
+    def test_rename_locks_title_and_delete_blocks_rewrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "sessions"
+            case = Path(tmp) / "实测样品_12月4日10时00分00秒"
+            case.mkdir()
+            store = sessions.SessionStore("rename-delete-test", root=root)
+            store.event("user", "原始会话")
+            store.set_views([{"index": 1, "view": "view_01.jpg", "name": "a.jpg",
+                              "sha256": "a" * 64, "preview": None}], case)
+            store.set_subject("样品")
+            self.assertEqual(store.title, "样品 · 1 张")
+
+            store.rename("我的会话")
+            store.set_subject("新样品")
+            store.set_views([{"index": 1, "view": "view_01.jpg", "name": "b.jpg",
+                              "sha256": "b" * 64, "preview": None}], case)
+            self.assertEqual(store.title, "我的会话")
+            with self.assertRaises(ValueError):
+                store.rename("")
+            with self.assertRaises(ValueError):
+                store.rename("x" * 41)
+
+            sessions.export_manifest(root=root)
+            manifest = json.loads((root / "sessions.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["sessions"][0]["title"], "我的会话")
+
+            store.path.unlink()
+            tombstone = root / "_deleted.json"
+            with mock.patch.object(sessions, "DELETED_PATH", tombstone):
+                sessions.mark_deleted("rename-delete-test", [case])
+                self.assertTrue(sessions.deleted_case(case))
+                self.assertTrue(tombstone.is_file())
+            store.update(status="completed")
+            self.assertFalse(store.path.exists())
+            sessions._DELETED.discard("rename-delete-test")
 
     def test_list_recent_skips_empty_and_sorts(self):
         with tempfile.TemporaryDirectory() as tmp:

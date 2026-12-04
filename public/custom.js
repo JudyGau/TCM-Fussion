@@ -38,6 +38,8 @@
       el.scrollTop = el.scrollHeight;
     }
   };
+  // 用户停留在底部附近时（例如刚点击过控件）仍继续跟随；主动滚动离开底部才停止。
+  const isNearBottom = (el) => el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   const stopFollowing = () => {
     followUntil = 0;
   };
@@ -155,7 +157,11 @@
 
   const observer = new MutationObserver(() => {
     scheduleRunRail();
-    if (Date.now() > followUntil) {
+    const el = findScroller();
+    if (!el) {
+      return;
+    }
+    if (Date.now() > followUntil && !isNearBottom(el)) {
       return;
     }
     requestAnimationFrame(scrollToBottom);
@@ -184,6 +190,140 @@
       clearCookie();
       window.location.href = "/";
     });
+
+    const dialog = document.createElement("dialog");
+    dialog.id = "tcm-session-dialog";
+    dialog.className = "tcm-dialog";
+    dialog.innerHTML = `
+      <div class="tcm-dialog-body">
+        <h3 class="tcm-dialog-title"></h3>
+        <p class="tcm-dialog-text"></p>
+        <label class="tcm-dialog-field">
+          <span>会话名称</span>
+          <input type="text" maxlength="40" autocomplete="off" />
+        </label>
+        <div class="tcm-dialog-error" hidden></div>
+        <div class="tcm-dialog-actions">
+          <button type="button" class="tcm-dialog-cancel">取消</button>
+          <button type="button" class="tcm-dialog-confirm">确定</button>
+        </div>
+      </div>`;
+    document.body.appendChild(dialog);
+    bindSessionDialog(dialog);
+  };
+
+  const closeSessionMenus = (except = null) => {
+    document.querySelectorAll(".tcm-session-menu").forEach((menu) => {
+      if (menu === except) {
+        return;
+      }
+      menu.hidden = true;
+      const item = menu.closest(".tcm-session-item");
+      if (item) {
+        item.classList.remove("menu-open");
+      }
+    });
+  };
+
+  const openSessionDialog = (mode, session) => {
+    const dialog = document.getElementById("tcm-session-dialog");
+    if (!dialog) {
+      return;
+    }
+    const input = dialog.querySelector(".tcm-dialog-field input");
+    const field = dialog.querySelector(".tcm-dialog-field");
+    const error = dialog.querySelector(".tcm-dialog-error");
+    dialog.dataset.mode = mode;
+    dialog.dataset.sessionId = session.id;
+    error.hidden = true;
+    dialog.querySelector(".tcm-dialog-title").textContent =
+      mode === "rename" ? "重命名会话" : "删除会话";
+    dialog.querySelector(".tcm-dialog-text").textContent =
+      mode === "rename"
+        ? "只修改左侧显示名称，不影响运行结果。"
+        : `确定删除“${session.title || "未命名会话"}”？只删除会话记录，运行结果目录保留。`;
+    field.hidden = mode !== "rename";
+    if (mode === "rename") {
+      input.value = session.title || "";
+    }
+    dialog.showModal();
+    if (mode === "rename") {
+      input.focus();
+      input.select();
+    }
+  };
+
+  const bindSessionDialog = (dialog) => {
+    const input = dialog.querySelector(".tcm-dialog-field input");
+    const error = dialog.querySelector(".tcm-dialog-error");
+    const confirm = dialog.querySelector(".tcm-dialog-confirm");
+    dialog.querySelector(".tcm-dialog-cancel").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) {
+        dialog.close();
+      }
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        confirm.click();
+      }
+    });
+    confirm.addEventListener("click", async () => {
+      const mode = dialog.dataset.mode;
+      const id = dialog.dataset.sessionId;
+      if (!id) {
+        return;
+      }
+      error.hidden = true;
+      confirm.disabled = true;
+      try {
+        if (mode === "rename") {
+          const title = input.value.trim();
+          if (!title) {
+            error.textContent = "请输入会话名称";
+            error.hidden = false;
+            input.focus();
+            return;
+          }
+          const response = await fetch(`/sessions/${encodeURIComponent(id)}/rename`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title }),
+          });
+          if (!response.ok) {
+            const payload = await response.json().catch(() => ({}));
+            throw new Error(payload.detail || "重命名失败");
+          }
+          dialog.close();
+          if (readCookie() === id) {
+            window.location.reload();
+            return;
+          }
+          await loadSessions();
+        } else {
+          const response = await fetch(`/sessions/${encodeURIComponent(id)}`, {
+            method: "DELETE",
+          });
+          if (!response.ok) {
+            const payload = await response.json().catch(() => ({}));
+            throw new Error(payload.detail || "删除失败");
+          }
+          dialog.close();
+          if (readCookie() === id) {
+            clearCookie();
+            window.location.href = "/";
+            return;
+          }
+          await loadSessions();
+        }
+      } catch (err) {
+        error.textContent = err && err.message ? err.message : "操作失败";
+        error.hidden = false;
+      } finally {
+        confirm.disabled = false;
+      }
+    });
   };
 
   const statusClass = (status) => {
@@ -207,10 +347,13 @@
       return;
     }
     for (const session of sessions) {
-      const item = document.createElement("button");
-      item.type = "button";
+      const item = document.createElement("div");
       item.className = "tcm-session-item" + (session.id === active ? " active" : "");
       item.dataset.sessionId = session.id;
+
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "tcm-session-open";
 
       const dot = document.createElement("span");
       dot.className = `tcm-session-dot ${statusClass(session.status)}`;
@@ -225,12 +368,53 @@
       meta.textContent = [session.display_time, session.status_label].filter(Boolean).join(" · ");
       main.appendChild(title);
       main.appendChild(meta);
-      item.appendChild(dot);
-      item.appendChild(main);
-      item.addEventListener("click", () => {
+      open.appendChild(dot);
+      open.appendChild(main);
+      open.addEventListener("click", () => {
         writeCookie(session.id);
         window.location.href = "/";
       });
+
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "tcm-session-more";
+      more.setAttribute("aria-label", "会话操作");
+      more.textContent = "⋯";
+
+      const menu = document.createElement("div");
+      menu.className = "tcm-session-menu";
+      menu.hidden = true;
+      const rename = document.createElement("button");
+      rename.type = "button";
+      rename.textContent = "重命名";
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger";
+      remove.textContent = "删除";
+      menu.appendChild(rename);
+      menu.appendChild(remove);
+
+      more.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const willOpen = menu.hidden;
+        closeSessionMenus(menu);
+        menu.hidden = !willOpen;
+        item.classList.toggle("menu-open", willOpen);
+      });
+      rename.addEventListener("click", (event) => {
+        event.stopPropagation();
+        closeSessionMenus();
+        openSessionDialog("rename", session);
+      });
+      remove.addEventListener("click", (event) => {
+        event.stopPropagation();
+        closeSessionMenus();
+        openSessionDialog("delete", session);
+      });
+
+      item.appendChild(open);
+      item.appendChild(more);
+      item.appendChild(menu);
       list.appendChild(item);
     }
   };
@@ -263,6 +447,11 @@
   document.addEventListener("click", (event) => {
     if (event.target.closest && event.target.closest("#new-chat-button")) {
       clearCookie();
+    }
+  }, true);
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest || !event.target.closest(".tcm-session-menu, .tcm-session-more")) {
+      closeSessionMenus();
     }
   }, true);
 

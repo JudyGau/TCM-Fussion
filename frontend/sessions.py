@@ -21,8 +21,13 @@ SESSION_SCHEMA = "tcm-frontend-session/v1"
 SESSION_ROOT = Path(__file__).resolve().parents[1] / "frontend_runtime" / "sessions"
 # 左侧栏读取的会话清单；由会话写入时同步更新。
 MANIFEST_PATH = Path(__file__).resolve().parents[1] / "public" / "sessions.json"
+# 已删除会话的墓碑：阻止后台看护把文件写回，也阻止旧 case 再次导入。
+DELETED_PATH = SESSION_ROOT / "_deleted.json"
 _SESSION_ID = re.compile(r"[A-Za-z0-9_-]{1,80}")
 _MAX_EVENTS = 300
+_MAX_TITLE = 40
+_DELETED = set()
+_DELETED_LOCK = threading.Lock()
 
 STATUS_LABELS = {
     "new": "新建",
@@ -88,6 +93,7 @@ def _defaults(data, session_id):
     data.setdefault("created_at", _now())
     data.setdefault("updated_at", data["created_at"])
     data.setdefault("title", "新会话")
+    data.setdefault("title_locked", False)
     data.setdefault("subject", None)
     data.setdefault("status", "new")
     data.setdefault("views", [])
@@ -125,6 +131,39 @@ def _display_title(data):
     return "未命名会话"
 
 
+def _deleted_state():
+    data = _read_json(DELETED_PATH) if DELETED_PATH.is_file() else {}
+    ids = {str(item) for item in data.get("session_ids") or []}
+    roots = {str(item) for item in data.get("case_roots") or []}
+    return ids, roots
+
+
+def mark_deleted(session_id, case_roots=()):
+    """记录已删除会话；阻止后台看护写回，并阻止旧 case 再次导入。"""
+    with _DELETED_LOCK:
+        _DELETED.add(str(session_id))
+        ids, roots = _deleted_state()
+        ids.add(str(session_id))
+        for root in case_roots or ():
+            try:
+                roots.add(str(Path(root).resolve()))
+            except OSError:
+                roots.add(str(root))
+        _write_json(DELETED_PATH, {
+            "session_ids": sorted(ids),
+            "case_roots": sorted(roots),
+        })
+
+
+def deleted_case(case_root):
+    """case 是否属于已删除会话，避免 ensure_legacy 重新导入。"""
+    try:
+        resolved = str(Path(case_root).resolve())
+    except OSError:
+        resolved = str(case_root)
+    return resolved in _deleted_state()[1]
+
+
 class SessionStore:
     """一个对话会话的 JSON 存储；写入失败只记日志，不阻断聊天。"""
 
@@ -153,6 +192,8 @@ class SessionStore:
         return cls(f"{stamp}-{uuid.uuid4().hex[:6]}", root=root)
 
     def _write(self):
+        if self.id in _DELETED:
+            return
         self.data["updated_at"] = _now()
         try:
             self.root.mkdir(parents=True, exist_ok=True)
@@ -174,6 +215,14 @@ class SessionStore:
                     self.data[key] = value
             self._write()
 
+    def rename(self, title):
+        """用户手动重命名；后续上传/代号不再覆盖名称。"""
+        title = str(title or "").strip()
+        if not title or len(title) > _MAX_TITLE:
+            raise ValueError(f"会话名称需为 1-{_MAX_TITLE} 个字符")
+        self.update(title=title, title_locked=True)
+        return title
+
     def event(self, kind, text, **extra):
         text = str(text or "").strip()
         if not text:
@@ -193,7 +242,8 @@ class SessionStore:
             return
         title = str(self.data.get("title") or "")
         fields = {"upload_count": count}
-        if not title or title == "新会话" or re.fullmatch(r"\d+ 张图像", title):
+        if (not self.data.get("title_locked")
+                and (not title or title == "新会话" or re.fullmatch(r"\d+ 张图像", title))):
             fields["title"] = f"{count} 张图像"
         self.update(**fields)
 
@@ -210,10 +260,11 @@ class SessionStore:
         fields = {"views": views, "upload_count": len(views)}
         subject = str(self.data.get("subject") or "").strip()
         title = str(self.data.get("title") or "")
-        if subject:
-            fields["title"] = f"{subject} · {len(views)} 张" if views else subject
-        elif not title or title == "新会话" or re.fullmatch(r"\d+ 张图像", title):
-            fields["title"] = f"{len(views)} 张图像" if views else title
+        if not self.data.get("title_locked"):
+            if subject:
+                fields["title"] = f"{subject} · {len(views)} 张" if views else subject
+            elif not title or title == "新会话" or re.fullmatch(r"\d+ 张图像", title):
+                fields["title"] = f"{len(views)} 张图像" if views else title
         self.update(**fields)
 
     def set_subject(self, subject):
@@ -221,8 +272,10 @@ class SessionStore:
         if not subject:
             return
         count = len(self.data.get("views") or []) or int(self.data.get("upload_count") or 0)
-        title = f"{subject} · {count} 张" if count else subject
-        self.update(subject=subject, title=title)
+        fields = {"subject": subject}
+        if not self.data.get("title_locked"):
+            fields["title"] = f"{subject} · {count} 张" if count else subject
+        self.update(**fields)
 
     def add_run(self, case_root, subject=None):
         path = str(Path(case_root))
@@ -377,7 +430,7 @@ def ensure_legacy(output_root, root=None, limit=50):
             resolved = str(case.resolve())
         except OSError:
             resolved = str(case)
-        if resolved in referenced:
+        if resolved in referenced or deleted_case(case):
             continue
         session_id = "legacy-" + hashlib.sha1(resolved.encode("utf-8")).hexdigest()[:12]
         target = base / f"{session_id}.json"

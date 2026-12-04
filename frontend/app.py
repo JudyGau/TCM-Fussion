@@ -19,7 +19,7 @@ from http.cookies import SimpleCookie
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import HTTPException
+from fastapi import Body, HTTPException
 from fastapi.responses import FileResponse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +52,8 @@ _ensure_upload_dir()
 UPLOAD_ROOT = PROJECT_ROOT / "frontend_runtime" / "uploads"
 POLL_SECONDS = 1.0
 STATUS_UPDATE_SECONDS = 4.0
+# 会话页判断“运行已停止”的无活动阈值；活跃运行会持续更新 case 文件，不会误收尾。
+IDLE_RECONCILE_SECONDS = 120
 MAX_FILES = 10
 MAX_SIZE_MB = 25
 ORPHAN_GRACE_SECONDS = 8.0
@@ -87,8 +89,53 @@ async def _serve_crop(path: str = ""):
     return FileResponse(target, media_type=mime)
 
 
-# Chainlit 的兜底路由会吞掉后注册的路径，裁图路由需插到路由表最前面。
+async def _rename_session(session_id: str, payload: dict = Body(...)):
+    """重命名左侧会话；只改会话记录，不影响 case 产物。"""
+    if not sessions.valid_id(session_id):
+        raise HTTPException(status_code=400, detail="无效的会话标识")
+    title = str((payload or {}).get("title") or "").strip()
+    if not title or len(title) > 40:
+        raise HTTPException(status_code=400, detail="会话名称需为 1-40 个字符")
+    path = sessions.SESSION_ROOT / f"{session_id}.json"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="会话不存在")
+    store = sessions.SessionStore(session_id)
+    store.rename(title)
+    sessions.export_manifest()
+    return {"ok": True, "id": session_id, "title": title}
+
+
+async def _delete_session(session_id: str):
+    """删除会话记录；运行中的会话先终止，运行结果目录保留。"""
+    if not sessions.valid_id(session_id):
+        raise HTTPException(status_code=400, detail="无效的会话标识")
+    path = sessions.SESSION_ROOT / f"{session_id}.json"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="会话不存在")
+    store = sessions.SessionStore(session_id)
+    roots = [row.get("case_root") for row in store.data.get("runs") or []
+             if isinstance(row, dict) and row.get("case_root")]
+    runner = ACTIVE_RUNS.get(session_id)
+    if runner is not None:
+        try:
+            await runner.terminate()
+        except Exception:  # noqa: BLE001 - 终止失败仍继续删除记录
+            logger.warning("删除会话时终止运行失败：%s", session_id, exc_info=True)
+    sessions.mark_deleted(session_id, roots)
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"删除失败：{exc}")
+    sessions.export_manifest()
+    return {"ok": True, "id": session_id}
+
+
+# Chainlit 的兜底路由会吞掉后注册的路径，这些路由需插到路由表最前面。
 cl.server.app.add_api_route("/crop", _serve_crop, methods=["GET"])
+cl.server.app.router.routes.insert(0, cl.server.app.router.routes.pop())
+cl.server.app.add_api_route("/sessions/{session_id}/rename", _rename_session, methods=["POST"])
+cl.server.app.router.routes.insert(0, cl.server.app.router.routes.pop())
+cl.server.app.add_api_route("/sessions/{session_id}", _delete_session, methods=["DELETE"])
 cl.server.app.router.routes.insert(0, cl.server.app.router.routes.pop())
 
 
@@ -732,6 +779,7 @@ async def _watch_session(session_id, rendered, pause=0.02):
     states = {}
     status_message = await cl.Message(content="**会话进行中**，正在同步最新推理…").send()
     idle = 0
+    last_activity = 0.0
     record = None
     try:
         while True:
@@ -765,6 +813,25 @@ async def _watch_session(session_id, rendered, pause=0.02):
                         content=f"### 运行 {index} · {subject}（{sessions.status_label(status)}）"
                     ).send()
                 view = await _render_case(path, states[marker], pause=pause)
+                if status == "running":
+                    try:
+                        run_dir = artifacts.find_run_dir(path)
+                        candidates = [path / "interface_status.json"]
+                        if run_dir is not None:
+                            candidates += [run_dir / "agent_trace.json",
+                                           run_dir / "workflow" / "operations.json",
+                                           run_dir / "planning_stream.jsonl"]
+                            ops_dir = run_dir / "workflow" / "ops"
+                            if ops_dir.is_dir():
+                                candidates += [item / "stage.log" for item in ops_dir.iterdir()
+                                               if (item / "stage.log").is_file()]
+                        stamps = [item.stat().st_mtime for item in candidates if item.is_file()]
+                        activity = max(stamps) if stamps else 0.0
+                    except OSError:
+                        activity = 0.0
+                    if activity > last_activity:
+                        last_activity = activity
+                        idle = 0
                 if status == "running" and states[marker].get("stream_task") is None:
                     task = asyncio.create_task(_watch_planning_stream(path, states[marker]))
                     states[marker]["stream_task"] = task
@@ -778,9 +845,12 @@ async def _watch_session(session_id, rendered, pause=0.02):
                 break
             if status == "running" and session_id not in ACTIVE_RUNS:
                 idle += 1
-                if idle >= 5:
+                if idle >= IDLE_RECONCILE_SECONDS:
                     final = ("completed" if last_case_status == "completed"
                              else ("failed" if last_case_status == "failed" else "interrupted"))
+                    logger.warning(
+                        "会话 %s 已 %s 秒无活动且无登记运行，按 %s 收尾；ACTIVE_RUNS=%s",
+                        session_id, IDLE_RECONCILE_SECONDS, final, list(ACTIVE_RUNS))
                     try:
                         store = sessions.SessionStore(session_id)
                         for run in list(store.data.get("runs") or []):
@@ -886,6 +956,7 @@ async def _run_flow(state):
             _session_status("cancelled")
         raise
     except Exception as exc:  # noqa: BLE001 - 前端异常不应悬挂任务状态
+        logger.exception("前端流程异常：%s: %s", type(exc).__name__, exc)
         await cl.Message(content=f"前端处理异常：{type(exc).__name__}: {exc}").send()
     finally:
         state["running"] = False

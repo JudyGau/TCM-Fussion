@@ -31,7 +31,11 @@
 样品代号、关键对话事件、会话状态和关联的 case 根目录。新建对话不会删除旧记录；
 左侧“历史会话”从 `public/sessions.json` 读取会话清单，点击后整页打开对应会话。
 进行中的会话由后台看护任务持续更新，切换页面不会中断后端运行；没有会话记录的
-旧 case 会在首次使用时导入为历史会话。
+旧 case 会在首次使用时导入为历史会话。左侧会话条目的“⋯”菜单支持重命名和删除：
+重命名只修改显示标题（写入 `title_locked`，不再被后续自动标题覆盖）；删除只移除
+会话记录，保留 `运行结果/<case>`，并把会话 ID 与 case 根写入
+`frontend_runtime/sessions/_deleted.json` 墓碑，防止后台看护写回或旧 case 再次导入。
+删除当前打开的会话会清除 `tcm_session` cookie 并回到上传页。
 
 ## 运行
 
@@ -91,8 +95,8 @@ chainlit run frontend/app.py -w
 | --- | --- |
 | `app.py` | Chainlit 入口：上传、设置、实跑（含环境检查）、轮询、会话查看、取消、规划思考实时增量展示 |
 | `artifacts.py` | 只读解析 case 产物（含规划思考隐藏思考、原始说明与流式增量）；半写 JSON 容忍 |
-| `sessions.py` | 文件式会话记录：事件、上传清单、运行关联、侧栏清单与旧 case 导入 |
-| `public/custom.js` | 左侧历史会话栏、右侧运行导航、会话选择 cookie、会话查看页自动滚动 |
+| `sessions.py` | 文件式会话记录：事件、上传清单、运行关联、侧栏清单、旧 case 导入、重命名与删除墓碑 |
+| `public/custom.js` | 左侧历史会话栏（含重命名/删除菜单与对话框）、右侧运行导航、会话选择 cookie、会话查看页自动滚动 |
 | `public/sidebar.css` | 侧栏与运行导航样式、状态样式与主区域偏移 |
 | `inputs.py` | 图像校验、短标签校验、`input_proof.json` 清单生成 |
 | `runner.py` | 后端 `multi-view` 子进程、输出收集、有界终止 |
