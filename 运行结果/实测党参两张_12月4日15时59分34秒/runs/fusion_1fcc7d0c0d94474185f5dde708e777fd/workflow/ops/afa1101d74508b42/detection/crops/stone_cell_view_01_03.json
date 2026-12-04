@@ -1,0 +1,56 @@
+{
+  "crop_id": "stone_cell_view_01_03",
+  "png": "stone_cell_view_01_03.png",
+  "source_image_path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_01.jpg",
+  "stem": "view_01",
+  "feature_id": "stone_cell",
+  "object_label": "石细胞",
+  "herb": "",
+  "px_per_um": 11.65,
+  "tight_box": [
+    429.5,
+    678.0,
+    1302.6,
+    1421.9
+  ],
+  "tight_box_local": [
+    72.5,
+    72.0,
+    945.5999999999999,
+    815.9000000000001
+  ],
+  "loose_box": [
+    357,
+    606,
+    1375,
+    1494
+  ],
+  "crop_size": "1018x888",
+  "pad_info": "",
+  "granularity": "instance",
+  "det_score": 0.8594,
+  "det_confidence": "high",
+  "feature_window": {
+    "schema": "feature-window/v1",
+    "source_size_wh": [
+      2048,
+      1536
+    ],
+    "profile": "outline",
+    "axis_deg": null,
+    "axis_basis": null,
+    "source_sha256": "a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+    "classification_box_local": [
+      35,
+      34,
+      982,
+      853
+    ],
+    "identity_box_local": [
+      72,
+      72,
+      945,
+      815
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "schema": "cnn-classifier/v2",
+  "model": "/workspace/TCM-Fussion/分类器设计权重与CNN权重/cls_runs/abl_320_lb_e40_ls01_mix01_s20261031/best.pt",
+  "imgsz": 320,
+  "input_mode": "letterbox",
+  "classes": [
+    "00_cluster_crystal",
+    "01_single_crystal",
+    "02_needle_crystal",
+    "03_vessel",
+    "04_stone_cell",
+    "05_starch_grain",
+    "06_non_glandular_hair",
+    "07_secretory_tissue",
+    "08_stoma",
+    "09_epidermis_cell",
+    "10_hypha",
+    "11_fiber",
+    "12_pollen_grain",
+    "13_other"
+  ],
+  "preprocessing": "目标检测.lib.cls_net.build_transforms",
+  "cache_key": "fe556efd673940a3ed28c87af47978ae8c5d5d97d9d160d555a89969e2a40b45",
+  "signature": {
+    "schema": "stage2-request/v2",
+    "profile": {
+      "weights": "/workspace/TCM-Fussion/分类器设计权重与CNN权重/cls_runs/abl_320_lb_e40_ls01_mix01_s20261031/best.pt",
+      "meta": "/workspace/TCM-Fussion/分类器设计权重与CNN权重/cls_runs/abl_320_lb_e40_ls01_mix01_s20261031/model_meta.json",
+      "metadata": {
+        "arch": "resnet18",
+        "imgsz": 320,
+        "input_mode": "letterbox",
+        "classes": [
+          "00_cluster_crystal",
+          "01_single_crystal",
+          "02_needle_crystal",
+          "03_vessel",
+          "04_stone_cell",
+          "05_starch_grain",
+          "06_non_glandular_hair",
+          "07_secretory_tissue",
+          "08_stoma",
+          "09_epidermis_cell",
+          "10_hypha",
+          "11_fiber",
+          "12_pollen_grain",
+          "13_other"
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "checkpoint": "best.pt"
+      },
+      "weights_sha256": "3ef6f03ea766fdbc22f743144083ee9f6379398e947b9b875aead971c886459c",
+      "meta_sha256": "a05d5d19a10c27071f6ea18827734d645eb9952ed208b685d6029c697ebd9d94",
+      "preprocessor_sha256": "5c878d3bd6458542e7509849e4695cfbc89f090a63871cd06563f30bb9978d71",
+      "adapter_sha256": "24c47e9e6f2a53abe0de60f4d1745964848429deda00e00e74599caafaab0dd4"
+    },
+    "crops": [
+      {
+        "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01",
+        "png": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm3667244f60f3_01.png",
+        "sha256": "89b071aa45c6c3f081f4a52b6ed71dcc8bc27356595b6a8f9c137861fc898def",
+        "box_local": [
+          0,
+          0,
+          709,
+          886
+        ]
+      }
+    ],
+    "python": "/workspace/TCM-Fussion/.venv/yolo/bin/python",
+    "python_sha256": "0cbc85980c7775114ad69915388c73174f84aaf95a877063394ad85599d75f6a"
+  },
+  "rows": [
+    {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01",
+      "source": "cnn",
+      "topk": [
+        {
+          "class": "04_stone_cell",
+          "feature_id": "stone_cell",
+          "prob": 0.7719536423683167
+        },
+        {
+          "class": "03_vessel",
+          "feature_id": "vessel",
+          "prob": 0.03223908320069313
+        },
+        {
+          "class": "02_needle_crystal",
+          "feature_id": "needle_crystal",
+          "prob": 0.03221043571829796
+        }
+      ],
+      "top1": "stone_cell",
+      "top1_class": "04_stone_cell",
+      "top1_prob": 0.7719536423683167,
+      "margin": 0.7397145591676235,
+      "entropy": 0.41510090187726084
+    }
+  ]
+}

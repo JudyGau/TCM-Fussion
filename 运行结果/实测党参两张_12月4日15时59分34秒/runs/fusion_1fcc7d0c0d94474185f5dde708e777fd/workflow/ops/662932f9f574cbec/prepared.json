@@ -1,0 +1,19 @@
+{
+  "result": {
+    "crops_dir": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/detection/crops",
+    "completion": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/detection/crops.json"
+  },
+  "bundle": {
+    "root": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec",
+    "paths": {
+      "crops_dir": "detection/crops",
+      "completion": "detection/crops.json"
+    },
+    "files": {
+      "detection/crops/secretory_tissue_view_02_01.json": "ed720a7fb3ca3b2fbd4c83cbfb4cc97b0159217ba2db429459c6990ffa495ac6",
+      "detection/crops/secretory_tissue_view_02_01.png": "16e03ff3fd21d3a3511594735110e5a9c1bf4eebd95ab7d7d542a9894869b490",
+      "detection/crops.json": "386a82ee53a932c42316f8f608e48758a677913ef3fc62579b2b8dce43f222a7"
+    },
+    "quality": null
+  }
+}

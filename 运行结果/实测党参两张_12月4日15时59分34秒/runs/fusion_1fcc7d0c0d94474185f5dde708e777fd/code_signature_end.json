@@ -1,0 +1,8 @@
+{
+  "schema": "code-signature/v1",
+  "stage": "pipeline_end",
+  "code_signature": "58ce8d25e4fecc7f9f0455840c21d8bdd838db573514a383abb631dbee047f7a",
+  "baseline": "58ce8d25e4fecc7f9f0455840c21d8bdd838db573514a383abb631dbee047f7a",
+  "changed": false,
+  "at": "2026-12-04T08:15:44+0000"
+}

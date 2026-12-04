@@ -1,0 +1,43 @@
+{
+  "tool": "classify_target",
+  "crop_id": "secretory_tissue_view_01_glm8a09306abb41_01",
+  "crop_json": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm8a09306abb41_01.json",
+  "crop_png": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm8a09306abb41_01.png",
+  "source": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_01.jpg",
+  "tight_box": [
+    1341,
+    991,
+    1802,
+    1490
+  ],
+  "output": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/d052740ad02faf91/classification",
+  "identity_review": {
+    "cnn_top2": [
+      {
+        "feature_id": "secretory_tissue",
+        "prob": 0.3447743356227875
+      },
+      {
+        "feature_id": "stone_cell",
+        "prob": 0.14461742341518402
+      }
+    ],
+    "cnn_margin": 0.20015691220760345,
+    "margin_limit": 0.15,
+    "box_source": "glm",
+    "crop_feature": "secretory_tissue",
+    "detector_conflict": null,
+    "positive_feature": "secretory_tissue",
+    "negative_feature": null,
+    "selection_basis": "no_close_alternative",
+    "bank_sha256": "2db0f56b85ebf212e726c2eb3626a0273559f3f68633ac41e0cecf7c5b0aa6f1",
+    "references": [],
+    "fallback": "no_close_alternative"
+  },
+  "tight_box_local": [
+    33,
+    34,
+    725,
+    704
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "weights": "/workspace/TCM-Fussion/yolo-results/detection/yolo_runs/v1_yolov10s_1024/weights/best.pt",
+  "class_map": "/workspace/TCM-Fussion/yolo-results/detection/yolo_runs/data_local.yaml",
+  "detector_config": "/workspace/TCM-Fussion/config/detector.json",
+  "source": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm8a09306abb41_01.png",
+  "output": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/d052740ad02faf91/yolo_crop_boxes.json",
+  "signature": {
+    "weights": "55a913007c19691b59972b52aeb0075f6533be1c923279949ccc3538c99e3d8a",
+    "class_map": "3e25aa349c59290ec17517b31cfe78c501d4965bd3294860c55e64210dde8611",
+    "detector_config": "34c0ef9ceec6ea4d2d47fe5289abaccb414e19900a5337edc03ca8dfcd935aec",
+    "python": "0cbc85980c7775114ad69915388c73174f84aaf95a877063394ad85599d75f6a",
+    "taxonomy_config": "9d6e1c877e135464e5abc7e88422fa47b30af4b8ad64c874c6bb019a1f891f18"
+  }
+}

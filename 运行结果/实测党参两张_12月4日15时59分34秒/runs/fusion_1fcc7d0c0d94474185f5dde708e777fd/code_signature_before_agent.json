@@ -1,0 +1,7 @@
+{
+  "schema": "code-signature/v1",
+  "stage": "before_agent",
+  "code_signature": "58ce8d25e4fecc7f9f0455840c21d8bdd838db573514a383abb631dbee047f7a",
+  "baseline": "58ce8d25e4fecc7f9f0455840c21d8bdd838db573514a383abb631dbee047f7a",
+  "at": "2026-12-04T08:00:28+0000"
+}

@@ -1,0 +1,22 @@
+{
+  "job_id": "fusion_1fcc7d0c0d94474185f5dde708e777fd",
+  "sample_id": "case_fdfe0c10",
+  "status": "completed",
+  "stage": "done",
+  "config_sha256": "77b850fd062a64e632ad17cb9adb78f610cdf33d04ebcf3fe7bc3ecea7c1b667",
+  "result": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/fusion.json",
+  "needs_review": true,
+  "route": "workflow_agent",
+  "elapsed_seconds": 871.4362447089516,
+  "output": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/output.json",
+  "code_signature": {
+    "baseline": "58ce8d25e4fecc7f9f0455840c21d8bdd838db573514a383abb631dbee047f7a",
+    "current": "58ce8d25e4fecc7f9f0455840c21d8bdd838db573514a383abb631dbee047f7a",
+    "changed": false,
+    "changed_at": null,
+    "read_error": null,
+    "checks": 81,
+    "started_at": "2026-12-04T08:00:29+0000",
+    "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/code_signature.json"
+  }
+}

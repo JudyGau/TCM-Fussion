@@ -1,0 +1,7 @@
+{
+  "started_at": 1796371592.8305259,
+  "ended_at": 1796371609.9535232,
+  "elapsed_seconds": 13.693176,
+  "returncode": 0,
+  "scope": "subprocess including local startup and cleanup"
+}

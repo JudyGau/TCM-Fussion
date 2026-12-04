@@ -1,0 +1,14 @@
+{
+  "operation_key": "319065b64d210a3b9a76aa2c2a15780346984e259cc98d7d0b1e8061c2a2c5ee",
+  "budget_path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/resources.json",
+  "limits": {
+    "initialization": 3,
+    "recompute": 30,
+    "network": 200,
+    "planning": 60,
+    "observation": 40,
+    "total": 400,
+    "finalization": 1
+  },
+  "identity": "ad3ac036cdbab569f8cbabb6921b2f3327a37afd6fc88d39214e84f5ab5002ad"
+}

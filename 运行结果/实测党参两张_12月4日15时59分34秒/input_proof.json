@@ -1,0 +1,18 @@
+{
+  "views": [
+    {
+      "source": "/workspace/TCM-Fussion/frontend_runtime/uploads/20261204-075934-3b05b9/view_01.jpg",
+      "sha256": "a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "view": "view_01.jpg"
+    },
+    {
+      "source": "/workspace/TCM-Fussion/frontend_runtime/uploads/20261204-075934-3b05b9/view_02.jpg",
+      "sha256": "e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "view": "view_02.jpg"
+    }
+  ],
+  "reference_excluded_from_agent": true,
+  "previous_visual_artifacts_reused": false,
+  "a_cache_reused": false,
+  "same_physical_specimen_verified": false
+}

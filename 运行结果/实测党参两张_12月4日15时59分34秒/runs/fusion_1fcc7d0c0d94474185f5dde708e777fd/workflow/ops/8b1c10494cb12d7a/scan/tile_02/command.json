@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "/workspace/TCM-Fussion/.venv/vision/bin/python",
+    "-X",
+    "utf8",
+    "-m",
+    "TCM_Fusion.cli.workflow_worker",
+    "--context",
+    "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/tile_02/locate.json"
+  ],
+  "timeout_seconds": 180.0
+}

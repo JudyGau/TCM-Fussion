@@ -1,0 +1,7 @@
+{
+  "tool": "detect_fov_initial",
+  "source": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_02.jpg",
+  "output": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/detection",
+  "boxes": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/boxes.json",
+  "feature_crop_policy": "structure_v1"
+}

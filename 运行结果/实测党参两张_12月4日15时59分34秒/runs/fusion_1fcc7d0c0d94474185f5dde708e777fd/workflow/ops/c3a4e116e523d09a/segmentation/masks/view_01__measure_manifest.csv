@@ -1,0 +1,2 @@
+﻿instance_id,inst_mask,crop_id,source_image_path,feature_id,object_label,herb,tight_bbox,px_per_um,igm_status,igm_area_ratio,granularity,feature_window_schema,igm_associated_clipped_px
+1,view_01__stone_cell__inst01.png,stone_cell_view_01_01,/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_01.jpg,stone_cell,石细胞,,"[72, 72, 626, 618]",11.65,ok,0.314207,instance,feature-window/v1,0

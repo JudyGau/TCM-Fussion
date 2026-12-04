@@ -1,0 +1,1144 @@
+{
+  "identity": "ad3ac036cdbab569f8cbabb6921b2f3327a37afd6fc88d39214e84f5ab5002ad",
+  "parent": "87e3df2b62d17b1af50975e6e10a29a602149b4f5a6027d8cf9116fdc7fb115a",
+  "artifacts": {
+    "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d": {
+      "id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "kind": "image",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_01.jpg",
+      "sha256": "a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "parents": [],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b": {
+      "id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "kind": "image",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_02.jpg",
+      "sha256": "e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "parents": [],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:pixels": {
+      "id": "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:pixels",
+      "kind": "crop_pixels",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/detection/crops/secretory_tissue_view_02_01.png",
+      "sha256": "16e03ff3fd21d3a3511594735110e5a9c1bf4eebd95ab7d7d542a9894869b490",
+      "parents": [
+        "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01": {
+      "id": "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+      "kind": "crop",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/detection/crops/secretory_tissue_view_02_01.json",
+      "sha256": "ed720a7fb3ca3b2fbd4c83cbfb4cc97b0159217ba2db429459c6990ffa495ac6",
+      "parents": [
+        "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+        "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:pixels"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "box_source": "yolo",
+      "box_quality": "usable",
+      "box_quality_score": 0.5689,
+      "box_quality_flags": [
+        "large"
+      ],
+      "box_quality_metrics": {
+        "std": 0.0931,
+        "edge": 0.01251,
+        "width": 512,
+        "height": 422,
+        "area_ratio": 0.6187
+      },
+      "box_quality_retry": false,
+      "det_score": 0.417,
+      "det_confidence": "medium",
+      "detection_tool": "detect_fov_initial",
+      "valid": true
+    },
+    "detected:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b": {
+      "id": "detected:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "kind": "detection",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/detection/crops.json",
+      "sha256": "386a82ee53a932c42316f8f608e48758a677913ef3fc62579b2b8dce43f222a7",
+      "parents": [
+        "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "source_size_wh": [
+        2048,
+        1536
+      ],
+      "valid": true
+    },
+    "scale:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b": {
+      "id": "scale:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "kind": "scale",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/detection/accepted_scale.json",
+      "sha256": "3f2bc270f374e5c1af6c5c7836cd58de44349e598d54c02f41e69415575e3122",
+      "parents": [
+        "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "px_per_um": 11.65,
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:pixels": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:pixels",
+      "kind": "crop_pixels",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops/stone_cell_view_01_01.png",
+      "sha256": "09fc5e42fde259633083df9492e4888550ce9b1ef162843e68620d62c70a44ec",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+      "kind": "crop",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops/stone_cell_view_01_01.json",
+      "sha256": "be7b176dffce95eee02a75a4e39951a09a9a9c58bfb0021b545e04c82c601a56",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:pixels"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "box_source": "yolo",
+      "box_quality": "usable",
+      "box_quality_score": 0.6943,
+      "box_quality_flags": [],
+      "box_quality_metrics": {
+        "std": 0.1574,
+        "edge": 0.01046,
+        "width": 512,
+        "height": 505,
+        "area_ratio": 0.0961
+      },
+      "box_quality_retry": false,
+      "det_score": 0.8641,
+      "det_confidence": "high",
+      "detection_tool": "detect_fov_initial",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_02:pixels": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_02:pixels",
+      "kind": "crop_pixels",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops/stone_cell_view_01_02.png",
+      "sha256": "467a9d0f940f3bcb45758163a5f51503b48a490c718ed1c7d51902e31c5d0303",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_02": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_02",
+      "kind": "crop",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops/stone_cell_view_01_02.json",
+      "sha256": "da42c22e7002e30753346399d297c3f9fda8baa8378832a9cff97af55ee09302",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_02:pixels"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "box_source": "yolo",
+      "box_quality": "usable",
+      "box_quality_score": 0.6393,
+      "box_quality_flags": [],
+      "box_quality_metrics": {
+        "std": 0.1322,
+        "edge": 0.01103,
+        "width": 475,
+        "height": 512,
+        "area_ratio": 0.1102
+      },
+      "box_quality_retry": false,
+      "det_score": 0.9076,
+      "det_confidence": "high",
+      "detection_tool": "detect_fov_initial",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_03:pixels": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_03:pixels",
+      "kind": "crop_pixels",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops/stone_cell_view_01_03.png",
+      "sha256": "4bfb3f53d3b8211debbb42675328f61b3659615796d801c21acb309cc3e9a8c5",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_03": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_03",
+      "kind": "crop",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops/stone_cell_view_01_03.json",
+      "sha256": "c642f80b006b3c014e47949277e962690feae1b6b75a379d61cc18c69adf389a",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_03:pixels"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "box_source": "yolo",
+      "box_quality": "usable",
+      "box_quality_score": 0.7623,
+      "box_quality_flags": [],
+      "box_quality_metrics": {
+        "std": 0.147,
+        "edge": 0.01432,
+        "width": 512,
+        "height": 443,
+        "area_ratio": 0.2065
+      },
+      "box_quality_retry": false,
+      "det_score": 0.8594,
+      "det_confidence": "high",
+      "detection_tool": "detect_fov_initial",
+      "valid": true
+    },
+    "detected:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d": {
+      "id": "detected:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "kind": "detection",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops.json",
+      "sha256": "5f49600fba576d8975d510f2f61e8018f72ef8f15c3fd38e030bd18d4ec49cca",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "source_size_wh": [
+        2048,
+        1536
+      ],
+      "valid": true
+    },
+    "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d": {
+      "id": "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "kind": "scale",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/accepted_scale.json",
+      "sha256": "3f2bc270f374e5c1af6c5c7836cd58de44349e598d54c02f41e69415575e3122",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "px_per_um": 11.65,
+      "valid": true
+    },
+    "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01": {
+      "id": "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+      "kind": "classification",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/a1c97dd1ab0727a6/classification/classification.json",
+      "sha256": "6af6995780c6c21961947aa6781842e579e99e42ccca2688f5ea02113b4b4bab",
+      "parents": [
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "crop_id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+      "feature_id": "stone_cell",
+      "label": "石细胞",
+      "classification_tool": "classify_target",
+      "requested_feature_id": "stone_cell",
+      "granularity": "instance",
+      "reject": null,
+      "glm_confidence": null,
+      "yolo_confidence": null,
+      "confidence_source": "cnn",
+      "confidence_score": 0.906785,
+      "review_required": false,
+      "review_reason": null,
+      "identity_confidence": "high",
+      "glm_confidence_score": 0.9068,
+      "identity_verified": true,
+      "identity_basis": "glm_score>=0.80",
+      "identity_review": false,
+      "valid": true
+    },
+    "classification:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01": {
+      "id": "classification:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+      "kind": "classification",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/87d08d1cc70d984e/classification/classification.json",
+      "sha256": "c177065a902e913432f3cf3f05a26bc1a43537ac0823dae70aaeb6542de552f4",
+      "parents": [
+        "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "crop_id": "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+      "feature_id": "secretory_tissue",
+      "label": "分泌组织",
+      "classification_tool": "classify_target",
+      "requested_feature_id": "secretory_tissue",
+      "granularity": "clump",
+      "reject": "",
+      "glm_confidence": null,
+      "yolo_confidence": null,
+      "confidence_source": null,
+      "confidence_score": 0.65,
+      "review_required": false,
+      "review_reason": null,
+      "visual_identity_status": "observed",
+      "identity_confidence": "medium",
+      "glm_confidence_score": 0.65,
+      "identity_verified": true,
+      "identity_basis": "classifier_confidence",
+      "identity_review": true,
+      "valid": true
+    },
+    "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/crops/stone_cell_view_01_01.json": {
+      "id": "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/crops/stone_cell_view_01_01.json",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/segmentation/masks/crops/stone_cell_view_01_01.json",
+      "sha256": "be7b176dffce95eee02a75a4e39951a09a9a9c58bfb0021b545e04c82c601a56",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/crops/stone_cell_view_01_01.png": {
+      "id": "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/crops/stone_cell_view_01_01.png",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/segmentation/masks/crops/stone_cell_view_01_01.png",
+      "sha256": "09fc5e42fde259633083df9492e4888550ce9b1ef162843e68620d62c70a44ec",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/view_01__measure_manifest.csv": {
+      "id": "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/view_01__measure_manifest.csv",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/segmentation/masks/view_01__measure_manifest.csv",
+      "sha256": "a888adfd2ba976c00bfd6d39812136fc2a654c7d43f61ad20c054a12b0a00198",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/view_01__stone_cell__inst01.png": {
+      "id": "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/view_01__stone_cell__inst01.png",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/segmentation/masks/view_01__stone_cell__inst01.png",
+      "sha256": "898298dce31049bfc6c0ed5defa57b336ca1f6bbbee1f3f9b4dae3911a91e39d",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01": {
+      "id": "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+      "kind": "segmentation",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/segmentation/instances.json",
+      "sha256": "ef724e5ce2dddefacbadebc144dc473c5f8022683d4ca428fb7e9a9859eba4a1",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+        "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/crops/stone_cell_view_01_01.json",
+        "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/crops/stone_cell_view_01_01.png",
+        "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/view_01__measure_manifest.csv",
+        "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:masks/view_01__stone_cell__inst01.png"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "masks": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/segmentation/masks",
+      "quality": "valid",
+      "crop_id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:crops/stone_cell_view_01_01.json": {
+      "id": "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:crops/stone_cell_view_01_01.json",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/auto_measure/delivery/crops/stone_cell_view_01_01.json",
+      "sha256": "be7b176dffce95eee02a75a4e39951a09a9a9c58bfb0021b545e04c82c601a56",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:crops/stone_cell_view_01_01.png": {
+      "id": "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:crops/stone_cell_view_01_01.png",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/auto_measure/delivery/crops/stone_cell_view_01_01.png",
+      "sha256": "09fc5e42fde259633083df9492e4888550ce9b1ef162843e68620d62c70a44ec",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:view_01__measure_manifest.csv": {
+      "id": "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:view_01__measure_manifest.csv",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/auto_measure/delivery/view_01__measure_manifest.csv",
+      "sha256": "fb8abd27aced3b10df489b640b28e6265325c762132f73ada9dbcad4b1bc9f02",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:view_01__stone_cell__inst40885924090001.png": {
+      "id": "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:view_01__stone_cell__inst40885924090001.png",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/auto_measure/delivery/view_01__stone_cell__inst40885924090001.png",
+      "sha256": "898298dce31049bfc6c0ed5defa57b336ca1f6bbbee1f3f9b4dae3911a91e39d",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "measurement:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01": {
+      "id": "measurement:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+      "kind": "measurement",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/c3a4e116e523d09a/auto_measure/measurement/result_measurements.jsonl",
+      "sha256": "41f52aad3fba79122790d499b66a00ad57cb44afcb68d442608ba31edbdf73b3",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+        "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:crops/stone_cell_view_01_01.json",
+        "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:crops/stone_cell_view_01_01.png",
+        "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:view_01__measure_manifest.csv",
+        "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01:view_01__stone_cell__inst40885924090001.png"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "diagnostic_review": false,
+      "component_selection": "as_delivered",
+      "valid": true
+    },
+    "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/crops/secretory_tissue_view_02_01.json": {
+      "id": "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/crops/secretory_tissue_view_02_01.json",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/segmentation/masks/crops/secretory_tissue_view_02_01.json",
+      "sha256": "d777b039b6355cef296d5dcaa2faf453cb1a9769501b89706846e37786bee5cf",
+      "parents": [
+        "classification:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "scale:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/crops/secretory_tissue_view_02_01.png": {
+      "id": "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/crops/secretory_tissue_view_02_01.png",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/segmentation/masks/crops/secretory_tissue_view_02_01.png",
+      "sha256": "16e03ff3fd21d3a3511594735110e5a9c1bf4eebd95ab7d7d542a9894869b490",
+      "parents": [
+        "classification:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "scale:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/view_02__measure_manifest.csv": {
+      "id": "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/view_02__measure_manifest.csv",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/segmentation/masks/view_02__measure_manifest.csv",
+      "sha256": "e1e4e6d644e3ef692aace0fb3cc953281cda9b46622a5ffd7e51832f5fd827a2",
+      "parents": [
+        "classification:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "scale:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/view_02__secretory_tissue__inst01.png": {
+      "id": "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/view_02__secretory_tissue__inst01.png",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/segmentation/masks/view_02__secretory_tissue__inst01.png",
+      "sha256": "2be1e5d1df1426748d7c01d45a58c28f06258ffb56de43288c41a1867b40e10f",
+      "parents": [
+        "classification:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "scale:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01": {
+      "id": "seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+      "kind": "segmentation",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/segmentation/instances.json",
+      "sha256": "2c64ad67ab4f96d3dc72424c9994d7578477626358b08cbd388f27ec0cf53c9f",
+      "parents": [
+        "classification:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "scale:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+        "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/crops/secretory_tissue_view_02_01.json",
+        "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/crops/secretory_tissue_view_02_01.png",
+        "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/view_02__measure_manifest.csv",
+        "segfile:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:masks/view_02__secretory_tissue__inst01.png"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "masks": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/segmentation/masks",
+      "quality": "valid",
+      "crop_id": "crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:crops/secretory_tissue_view_02_01.json": {
+      "id": "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:crops/secretory_tissue_view_02_01.json",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/auto_measure/delivery/crops/secretory_tissue_view_02_01.json",
+      "sha256": "d777b039b6355cef296d5dcaa2faf453cb1a9769501b89706846e37786bee5cf",
+      "parents": [
+        "seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:crops/secretory_tissue_view_02_01.png": {
+      "id": "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:crops/secretory_tissue_view_02_01.png",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/auto_measure/delivery/crops/secretory_tissue_view_02_01.png",
+      "sha256": "16e03ff3fd21d3a3511594735110e5a9c1bf4eebd95ab7d7d542a9894869b490",
+      "parents": [
+        "seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:view_02__measure_manifest.csv": {
+      "id": "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:view_02__measure_manifest.csv",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/auto_measure/delivery/view_02__measure_manifest.csv",
+      "sha256": "683b3eb8162b007fb91059ed23a4716038778bbd93a0153178de2c8b67b1e871",
+      "parents": [
+        "seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:view_02__secretory_tissue__inst35309117840001.png": {
+      "id": "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:view_02__secretory_tissue__inst35309117840001.png",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/auto_measure/delivery/view_02__secretory_tissue__inst35309117840001.png",
+      "sha256": "2be1e5d1df1426748d7c01d45a58c28f06258ffb56de43288c41a1867b40e10f",
+      "parents": [
+        "seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    },
+    "measurement:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01": {
+      "id": "measurement:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+      "kind": "measurement",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7e604f3a4f0e326f/auto_measure/measurement/result_measurements.jsonl",
+      "sha256": "8747fa2d1747bd894d1cf1a26c5035ae0f9fceacf28f9241270402c040fceda5",
+      "parents": [
+        "seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+        "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:crops/secretory_tissue_view_02_01.json",
+        "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:crops/secretory_tissue_view_02_01.png",
+        "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:view_02__measure_manifest.csv",
+        "measurement_input:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01:view_02__secretory_tissue__inst35309117840001.png"
+      ],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "diagnostic_review": false,
+      "component_selection": "as_delivered",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01:pixels": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01:pixels",
+      "kind": "crop_pixels",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm3667244f60f3_01.png",
+      "sha256": "89b071aa45c6c3f081f4a52b6ed71dcc8bc27356595b6a8f9c137861fc898def",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01",
+      "kind": "crop",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm3667244f60f3_01.json",
+      "sha256": "bf511fe66c65585dcf7af50a3ccbeeb7591f81e7250dd02546b1fded2d798c99",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01:pixels"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "identity_required": true,
+      "box_source": "glm",
+      "box_quality": "usable",
+      "box_quality_score": 0.6454,
+      "box_quality_flags": [],
+      "box_quality_metrics": {
+        "std": 0.135,
+        "edge": 0.01097,
+        "width": 410,
+        "height": 512,
+        "area_ratio": 0.0765
+      },
+      "box_quality_retry": false,
+      "det_score": 0.65,
+      "det_confidence": "medium",
+      "detection_tool": "feature_scan",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:pixels": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:pixels",
+      "kind": "crop_pixels",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm809388596c20_01.png",
+      "sha256": "4c7b5eeeb17dfd19cf2d45e3065d116f3f178132ec2df3f54d73618e5f1b5f88",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+      "kind": "crop",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm809388596c20_01.json",
+      "sha256": "038ed1b7e6cc6fb0d689239864ef7032297e38eaa1eb6ed10d5984f7c5aeb89b",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:pixels"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "identity_required": true,
+      "box_source": "glm",
+      "box_quality": "usable",
+      "box_quality_score": 0.8652,
+      "box_quality_flags": [],
+      "box_quality_metrics": {
+        "std": 0.1885,
+        "edge": 0.01388,
+        "width": 370,
+        "height": 405,
+        "area_ratio": 0.0163
+      },
+      "box_quality_retry": false,
+      "det_score": 0.65,
+      "det_confidence": "medium",
+      "detection_tool": "feature_scan",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm8a09306abb41_01:pixels": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm8a09306abb41_01:pixels",
+      "kind": "crop_pixels",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm8a09306abb41_01.png",
+      "sha256": "41e3d4773c4cb16b20c8ab4c584c7683155b0e268ebd22f31d6a0263076dad05",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm8a09306abb41_01": {
+      "id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm8a09306abb41_01",
+      "kind": "crop",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm8a09306abb41_01.json",
+      "sha256": "841a49f136d44c29b8200a3a92c9a84d6f23022a52c0f24f8068d46e60d581bb",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm8a09306abb41_01:pixels"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "identity_required": true,
+      "box_source": "glm",
+      "box_quality": "usable",
+      "box_quality_score": 0.4523,
+      "box_quality_flags": [],
+      "box_quality_metrics": {
+        "std": 0.0907,
+        "edge": 0.00812,
+        "width": 512,
+        "height": 476,
+        "area_ratio": 0.0731
+      },
+      "box_quality_retry": false,
+      "det_score": 0.65,
+      "det_confidence": "medium",
+      "detection_tool": "feature_scan",
+      "valid": true
+    },
+    "scanned:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue": {
+      "id": "scanned:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue",
+      "kind": "detection",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/scan_result.json",
+      "sha256": "d0273d3a7999d54c68daeee3243f7adc826e536721fad3bb8f409f1819e7fdd9",
+      "parents": [
+        "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01": {
+      "id": "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01",
+      "kind": "classification",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/319065b64d210a3b/classification/classification.json",
+      "sha256": "f55a3ff991578b7b481f7834520a18615b12baed52be0bdff471fe56b9b3ee10",
+      "parents": [
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "crop_id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm3667244f60f3_01",
+      "feature_id": "stone_cell",
+      "label": "石细胞",
+      "classification_tool": "classify_target",
+      "requested_feature_id": "secretory_tissue",
+      "granularity": "instance",
+      "reject": null,
+      "glm_confidence": null,
+      "yolo_confidence": null,
+      "confidence_source": "cnn",
+      "confidence_score": 0.771954,
+      "review_required": false,
+      "review_reason": null,
+      "identity_confidence": "high",
+      "glm_confidence_score": 0.772,
+      "identity_verified": false,
+      "identity_basis": "classifier_confidence",
+      "identity_review": false,
+      "valid": true
+    },
+    "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01": {
+      "id": "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+      "kind": "classification",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/d3acc844259b4094/classification/classification.json",
+      "sha256": "9d479e25bc22865c32a3ec466316c1769f156a57e8ed7e09bd56325bca5a0260",
+      "parents": [
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "crop_id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+      "feature_id": "secretory_tissue",
+      "label": "分泌组织",
+      "classification_tool": "classify_target",
+      "requested_feature_id": "secretory_tissue",
+      "granularity": "clump",
+      "reject": "",
+      "glm_confidence": "medium",
+      "yolo_confidence": null,
+      "confidence_source": "glm",
+      "confidence_score": 0.65,
+      "review_required": false,
+      "review_reason": null,
+      "visual_identity_status": "observed",
+      "identity_confidence": "medium",
+      "glm_confidence_score": 0.65,
+      "identity_verified": true,
+      "identity_basis": "classifier_confidence",
+      "identity_review": true,
+      "valid": true
+    },
+    "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/crops/secretory_tissue_view_01_glm809388596c20_01.json": {
+      "id": "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/crops/secretory_tissue_view_01_glm809388596c20_01.json",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/segmentation/masks/crops/secretory_tissue_view_01_glm809388596c20_01.json",
+      "sha256": "4292fba67f8c489cc6ab48b9e7c979e3d083cdcc07f3966c5ceeb181dd359f30",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/crops/secretory_tissue_view_01_glm809388596c20_01.png": {
+      "id": "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/crops/secretory_tissue_view_01_glm809388596c20_01.png",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/segmentation/masks/crops/secretory_tissue_view_01_glm809388596c20_01.png",
+      "sha256": "4c7b5eeeb17dfd19cf2d45e3065d116f3f178132ec2df3f54d73618e5f1b5f88",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/view_01__measure_manifest.csv": {
+      "id": "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/view_01__measure_manifest.csv",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/segmentation/masks/view_01__measure_manifest.csv",
+      "sha256": "0c4acee131500db915dea4b852e533ef94de32c7c5c6ee5ecabb5cfa363ddaa8",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/view_01__secretory_tissue__inst01.png": {
+      "id": "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/view_01__secretory_tissue__inst01.png",
+      "kind": "segmentation_file",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/segmentation/masks/view_01__secretory_tissue__inst01.png",
+      "sha256": "3c2aea06c3f1cb381f19ce77e4875124770d4c0812ac3f0760db1470dd525078",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01": {
+      "id": "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+      "kind": "segmentation",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/segmentation/instances.json",
+      "sha256": "9b0f3f1a26699f4b6575ede4594465be89e39c8b27e809644d8ec326e2460d0a",
+      "parents": [
+        "classification:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "scale:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+        "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/crops/secretory_tissue_view_01_glm809388596c20_01.json",
+        "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/crops/secretory_tissue_view_01_glm809388596c20_01.png",
+        "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/view_01__measure_manifest.csv",
+        "segfile:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:masks/view_01__secretory_tissue__inst01.png"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "masks": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/segmentation/masks",
+      "quality": "valid",
+      "crop_id": "crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:crops/secretory_tissue_view_01_glm809388596c20_01.json": {
+      "id": "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:crops/secretory_tissue_view_01_glm809388596c20_01.json",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/auto_measure/delivery/crops/secretory_tissue_view_01_glm809388596c20_01.json",
+      "sha256": "4292fba67f8c489cc6ab48b9e7c979e3d083cdcc07f3966c5ceeb181dd359f30",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:crops/secretory_tissue_view_01_glm809388596c20_01.png": {
+      "id": "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:crops/secretory_tissue_view_01_glm809388596c20_01.png",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/auto_measure/delivery/crops/secretory_tissue_view_01_glm809388596c20_01.png",
+      "sha256": "4c7b5eeeb17dfd19cf2d45e3065d116f3f178132ec2df3f54d73618e5f1b5f88",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:view_01__measure_manifest.csv": {
+      "id": "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:view_01__measure_manifest.csv",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/auto_measure/delivery/view_01__measure_manifest.csv",
+      "sha256": "f92225d5e8874dfb3cc26f873ee36eeef31f5d50751c749397285508002fc7e1",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:view_01__secretory_tissue__inst177596830001.png": {
+      "id": "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:view_01__secretory_tissue__inst177596830001.png",
+      "kind": "measurement_input",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/auto_measure/delivery/view_01__secretory_tissue__inst177596830001.png",
+      "sha256": "3c2aea06c3f1cb381f19ce77e4875124770d4c0812ac3f0760db1470dd525078",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "measurement:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01": {
+      "id": "measurement:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+      "kind": "measurement",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/auto_measure/measurement/result_measurements.jsonl",
+      "sha256": "66f7953ca9b3c44905432719e9f4211e2cd0c0fe25042ca2db8d8cfbe5cbdf31",
+      "parents": [
+        "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+        "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:crops/secretory_tissue_view_01_glm809388596c20_01.json",
+        "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:crops/secretory_tissue_view_01_glm809388596c20_01.png",
+        "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:view_01__measure_manifest.csv",
+        "measurement_input:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01:view_01__secretory_tissue__inst177596830001.png"
+      ],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "diagnostic_review": false,
+      "component_selection": "as_delivered",
+      "valid": true
+    }
+  },
+  "records": [
+    {
+      "scope": "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01",
+      "depends_on": [
+        "measurement:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:stone_cell_view_01_01"
+      ],
+      "data": {
+        "image_stem": "view_01",
+        "instance_id": 40885924090001,
+        "feature": "stone_cell",
+        "calibration_px_per_um": 11.65,
+        "calibration_source": "delivery_manifest",
+        "calibration_status": "ok",
+        "flags": [],
+        "area_px": 151545.0,
+        "area_um2": 1116.5797859603233,
+        "perimeter_um": 140.9407365987229,
+        "bbox_x": 116,
+        "bbox_y": 92,
+        "bbox_w_px": 487,
+        "bbox_h_px": 486,
+        "feret_max_um": 47.44195991419711,
+        "feret_min_um": 32.20708952713395,
+        "feret_angle_deg": 119.71916506010848,
+        "feret_p1_px": [
+          497.0,
+          95.0
+        ],
+        "feret_p2_px": [
+          223.0,
+          575.0
+        ],
+        "eq_diameter_um": 37.70508637222049,
+        "max_inscribed_dia_um": 30.789504153534065,
+        "rect_w_um": 40.80057168723176,
+        "rect_h_um": 32.207088879761265,
+        "n_components": 1,
+        "skeleton_len_um": 78.31307552211275,
+        "mean_width_um": 20.334513259036346,
+        "median_width_um": 21.464021216134658,
+        "width_p25_um": 14.420600858369099,
+        "width_p75_um": 25.913101654707617,
+        "tortuosity": 1.6507133276902712,
+        "aspect_ratio": 1.4730284732567351,
+        "eccentricity": 0.5827193043049155,
+        "solidity": 0.9438498260780205,
+        "extent": 0.6402895023702689,
+        "convexity": 0.9241790619355333,
+        "circularity": 0.706360737783385,
+        "roundness": 0.6316472875345043,
+        "rectangularity": 0.7307615000186329,
+        "defect_count": 2,
+        "mean_defect_depth_ratio": 0.04663550759656031,
+        "dt_peak_count": 1,
+        "primary_dimension": "feret_max_um",
+        "primary_value_um": 47.44195991419711,
+        "group_key": "",
+        "split": "",
+        "crop_frame": {
+          "status": "valid",
+          "crop_id": "stone_cell_view_01_01",
+          "loose_box_xyxy": [
+            828,
+            86,
+            1527,
+            776
+          ],
+          "crop_edges": [],
+          "source_edges": [],
+          "associated_clipped_px": 0,
+          "mask_bbox_source_xyxy": [
+            944,
+            178,
+            1431,
+            664
+          ],
+          "feret_p1_px": [
+            1325.0,
+            181.0
+          ],
+          "feret_p2_px": [
+            1051.0,
+            661.0
+          ]
+        }
+      }
+    },
+    {
+      "scope": "seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01",
+      "depends_on": [
+        "measurement:seg:crop:img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b:secretory_tissue_view_02_01"
+      ],
+      "data": {
+        "image_stem": "view_02",
+        "instance_id": 35309117840001,
+        "feature": "secretory_tissue",
+        "calibration_px_per_um": 11.65,
+        "calibration_source": "delivery_manifest",
+        "calibration_status": "ok",
+        "flags": [
+          "coarse_quant"
+        ],
+        "area_px": 922429.0,
+        "area_um2": 6796.433900053417,
+        "perimeter_um": 319.04250048772457,
+        "bbox_x": 402,
+        "bbox_y": 129,
+        "bbox_w_px": 1138,
+        "bbox_h_px": 1075,
+        "feret_max_um": 101.56160640769498,
+        "feret_min_um": 85.74327301622597,
+        "feret_angle_deg": 33.381162190671176,
+        "feret_p1_px": [
+          1444.0,
+          1006.0
+        ],
+        "feret_p2_px": [
+          456.0,
+          355.0
+        ],
+        "eq_diameter_um": 93.02412807829289,
+        "max_inscribed_dia_um": 83.67250368830472,
+        "rect_w_um": 86.2771174222103,
+        "rect_h_um": 100.55613767435622,
+        "n_components": 1,
+        "skeleton_len_um": 45.88600788028309,
+        "mean_width_um": 74.89146220325912,
+        "median_width_um": 77.77247351126609,
+        "width_p25_um": 72.21805425160944,
+        "width_p75_um": 79.03980435219957,
+        "tortuosity": 0.45180466815466264,
+        "aspect_ratio": 1.1844848328623467,
+        "eccentricity": 0.5234262486672686,
+        "solidity": 0.9885517432804118,
+        "extent": 0.7540188825765316,
+        "convexity": 0.9288042403974699,
+        "circularity": 0.8390616671444054,
+        "roundness": 0.8389423013122025,
+        "rectangularity": 0.780461489481645,
+        "defect_count": 0,
+        "mean_defect_depth_ratio": 0.0,
+        "dt_peak_count": 1,
+        "primary_dimension": "mean_width_um",
+        "primary_value_um": 74.89146220325912,
+        "group_key": "",
+        "split": "",
+        "granularity": "clump",
+        "crop_frame": {
+          "status": "valid",
+          "crop_id": "secretory_tissue_view_02_01",
+          "loose_box_xyxy": [
+            353,
+            0,
+            2010,
+            1361
+          ],
+          "crop_edges": [],
+          "source_edges": [],
+          "associated_clipped_px": 0,
+          "mask_bbox_source_xyxy": [
+            755,
+            129,
+            1893,
+            1204
+          ],
+          "feret_p1_px": [
+            1797.0,
+            1006.0
+          ],
+          "feret_p2_px": [
+            809.0,
+            355.0
+          ]
+        }
+      }
+    },
+    {
+      "scope": "seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01",
+      "depends_on": [
+        "measurement:seg:crop:img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d:secretory_tissue_view_01_glm809388596c20_01"
+      ],
+      "data": {
+        "image_stem": "view_01",
+        "instance_id": 177596830001,
+        "feature": "secretory_tissue",
+        "calibration_px_per_um": 11.65,
+        "calibration_source": "delivery_manifest",
+        "calibration_status": "ok",
+        "flags": [
+          "coarse_quant"
+        ],
+        "area_px": 31497.0,
+        "area_um2": 232.06911160640277,
+        "perimeter_um": 63.78266981231296,
+        "bbox_x": 133,
+        "bbox_y": 69,
+        "bbox_w_px": 175,
+        "bbox_h_px": 242,
+        "feret_max_um": 20.70111512812181,
+        "feret_min_um": 14.771217186695552,
+        "feret_angle_deg": 92.13868257766632,
+        "feret_p1_px": [
+          244.0,
+          69.0
+        ],
+        "feret_p2_px": [
+          235.0,
+          310.0
+        ],
+        "eq_diameter_um": 17.189519190740324,
+        "max_inscribed_dia_um": 14.144858167918455,
+        "rect_w_um": 14.771217706377413,
+        "rect_h_um": 20.663719340967006,
+        "n_components": 1,
+        "skeleton_len_um": 24.845561672861145,
+        "mean_width_um": 9.462485906903835,
+        "median_width_um": 9.81335423023404,
+        "width_p25_um": 6.774462261936695,
+        "width_p75_um": 12.995044888344957,
+        "tortuosity": 1.200204023748906,
+        "aspect_ratio": 1.4014495126892672,
+        "eccentricity": 0.6771521683295751,
+        "solidity": 0.9656768813330676,
+        "extent": 0.7437308146399055,
+        "convexity": 0.8908589835105308,
+        "circularity": 0.7168393144173817,
+        "roundness": 0.6895090598762668,
+        "rectangularity": 0.7589397768504152,
+        "defect_count": 3,
+        "mean_defect_depth_ratio": 0.05033014858560678,
+        "dt_peak_count": 1,
+        "primary_dimension": "mean_width_um",
+        "primary_value_um": 9.462485906903835,
+        "group_key": "",
+        "split": "",
+        "granularity": "clump",
+        "crop_frame": {
+          "status": "valid",
+          "crop_id": "secretory_tissue_view_01_glm809388596c20_01",
+          "loose_box_xyxy": [
+            629,
+            984,
+            999,
+            1389
+          ],
+          "crop_edges": [],
+          "source_edges": [],
+          "associated_clipped_px": 0,
+          "mask_bbox_source_xyxy": [
+            762,
+            1053,
+            937,
+            1295
+          ],
+          "feret_p1_px": [
+            873.0,
+            1053.0
+          ],
+          "feret_p2_px": [
+            864.0,
+            1294.0
+          ]
+        }
+      }
+    }
+  ],
+  "version": "fa991be226bd206678f853a61cc53c35b6582aa3866d4e00663e85458a2a2508"
+}

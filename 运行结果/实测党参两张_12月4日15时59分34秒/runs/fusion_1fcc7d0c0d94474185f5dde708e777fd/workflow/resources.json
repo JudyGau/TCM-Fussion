@@ -1,0 +1,411 @@
+{
+  "identity": "ad3ac036cdbab569f8cbabb6921b2f3327a37afd6fc88d39214e84f5ab5002ad",
+  "deadline": 1796373629.1983047,
+  "used": {
+    "planning": 14,
+    "network": 37,
+    "initialization": 2,
+    "observation": 8,
+    "recompute": 4,
+    "finalization": 1
+  },
+  "entries": {
+    "planning:0:0": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:0:0": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "afa1101d74508b4291041bf985b8d64d43e776c7aa67a8dd5c85dd04b5a86f6f": {
+      "pool": "initialization",
+      "status": "pending"
+    },
+    "662932f9f574cbec4148409ecbc3cfa9ab0f9474dd50c249f56f834e3301fd6b": {
+      "pool": "initialization",
+      "status": "pending"
+    },
+    "f64b2e60dd6453d8e3a3f983ac7a4b76d82bc27c535e04aae95a1f7aa1f1a753": {
+      "pool": "network",
+      "status": "unknown",
+      "operation_key": "662932f9f574cbec4148409ecbc3cfa9ab0f9474dd50c249f56f834e3301fd6b",
+      "terminal_reason": "WORKFLOW_CLOSED_WITHOUT_HTTP_RESULT"
+    },
+    "569dfa9bbbfec1a367bb0790f7f82f5bb85ce08096060e18025e3c48ea70e745": {
+      "pool": "network",
+      "status": "unknown",
+      "operation_key": "afa1101d74508b4291041bf985b8d64d43e776c7aa67a8dd5c85dd04b5a86f6f",
+      "terminal_reason": "WORKFLOW_CLOSED_WITHOUT_HTTP_RESULT"
+    },
+    "0b0d679793fcdf36bc532ab8c7da3384ebf2f7e71f0ab97bbb08116c23982f46": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "afa1101d74508b4291041bf985b8d64d43e776c7aa67a8dd5c85dd04b5a86f6f",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 2545,
+        "completion_tokens": 114,
+        "total_tokens": 2659
+      }
+    },
+    "63bcb5cadeb02a8ebd695631bea6ccd91a202a3435aaafc0f247a1a6d0a631f9": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "662932f9f574cbec4148409ecbc3cfa9ab0f9474dd50c249f56f834e3301fd6b",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 2545,
+        "completion_tokens": 115,
+        "total_tokens": 2660
+      }
+    },
+    "planning:1:2": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:1:2": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "planning:2:2": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:2:2": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "87d08d1cc70d984eab003a26e2afd9c40eeab914d46e1273ca291daa1b83bbb6": {
+      "pool": "observation",
+      "status": "pending"
+    },
+    "a1c97dd1ab0727a6710426d089a2bd4218af9b0a54129cb2afa337421fee0962": {
+      "pool": "observation",
+      "status": "pending"
+    },
+    "c6a35d49529c2b43eb25eec865cb597cbf6518e01e03d6cd7b585315140a06b8": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "87d08d1cc70d984eab003a26e2afd9c40eeab914d46e1273ca291daa1b83bbb6",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 1171,
+        "completion_tokens": 99,
+        "total_tokens": 1270
+      }
+    },
+    "planning:3:4": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:3:4": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "c3a4e116e523d09abbb09609d1583ff3c5d5f069a879dbb703bd1900a3e43021": {
+      "pool": "recompute",
+      "status": "pending"
+    },
+    "9ab507eff7fb0e74e2b89972d909fb361352a62b255625995a084c80a64a43b3": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "c3a4e116e523d09abbb09609d1583ff3c5d5f069a879dbb703bd1900a3e43021",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "total_tokens": 16384
+      }
+    },
+    "91e1d2cfa49cf1223d8e1b9d9535ffa9587cbb85c72227b36291cf020ecb4af0": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "c3a4e116e523d09abbb09609d1583ff3c5d5f069a879dbb703bd1900a3e43021",
+      "http_status": 200,
+      "error_type": null
+    },
+    "planning:4:5": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:4:5": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "7e604f3a4f0e326f431c6f8ba713ca8ef5a951c16d27f042c4e64e8c3fd514c9": {
+      "pool": "recompute",
+      "status": "pending"
+    },
+    "e377daea99054acb584c25b69b7e0781c842b5144b0079b2095098d3def05e8f": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "7e604f3a4f0e326f431c6f8ba713ca8ef5a951c16d27f042c4e64e8c3fd514c9",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "total_tokens": 16384
+      }
+    },
+    "87d0c892855bac83a9cd18da6bce62a34a701dca522049132c85a60970ba48b6": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "7e604f3a4f0e326f431c6f8ba713ca8ef5a951c16d27f042c4e64e8c3fd514c9",
+      "http_status": 200,
+      "error_type": null
+    },
+    "planning:5:6": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:5:6": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "8b1c10494cb12d7ac5e3db8a7511f1536159a4848e4367775f7105f1ca326156": {
+      "pool": "recompute",
+      "status": "pending"
+    },
+    "b7645864eef1a3c7c41bb4235efe5002b10507c12c03a4973cf193d2092e0851": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "8b1c10494cb12d7ac5e3db8a7511f1536159a4848e4367775f7105f1ca326156",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 1284,
+        "completion_tokens": 111,
+        "total_tokens": 1395
+      }
+    },
+    "77596edea1b8ce572a3bffd105ce64e8c69602702c6c4e5a63acc2862152fc9d": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "8b1c10494cb12d7ac5e3db8a7511f1536159a4848e4367775f7105f1ca326156",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 1284,
+        "completion_tokens": 40,
+        "total_tokens": 1324
+      }
+    },
+    "1117010800e6f56dcbb65b601256aa6b389a5e5c7ea70a4af0ffc7a758959809": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "8b1c10494cb12d7ac5e3db8a7511f1536159a4848e4367775f7105f1ca326156",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 1284,
+        "completion_tokens": 81,
+        "total_tokens": 1365
+      }
+    },
+    "736322d01c86af45f3c92f213af9d7318c4571a0d120efd7dd7c2f8cfced39a5": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "8b1c10494cb12d7ac5e3db8a7511f1536159a4848e4367775f7105f1ca326156",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 1284,
+        "completion_tokens": 49,
+        "total_tokens": 1333
+      }
+    },
+    "planning:6:7": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:6:7": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "319065b64d210a3b9a76aa2c2a15780346984e259cc98d7d0b1e8061c2a2c5ee": {
+      "pool": "observation",
+      "status": "pending"
+    },
+    "planning:7:8": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:7:8": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "d3acc844259b40946fa9d474b3e862231861ca9c50790424849be64f37be4669": {
+      "pool": "observation",
+      "status": "pending"
+    },
+    "26c41e6f42f868ac141024a657595fce8d48681342d56691a4618b3ce947c60e": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "d3acc844259b40946fa9d474b3e862231861ca9c50790424849be64f37be4669",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 1118,
+        "completion_tokens": 88,
+        "total_tokens": 1206
+      }
+    },
+    "5ed6956bdeeef77c3ed88f590d58ed85b55b736aa14af45e23e7bf4e8ce51c9b": {
+      "pool": "network",
+      "status": "unknown",
+      "operation_key": "d3acc844259b40946fa9d474b3e862231861ca9c50790424849be64f37be4669",
+      "terminal_reason": "WORKFLOW_CLOSED_WITHOUT_HTTP_RESULT"
+    },
+    "planning:8:9": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:8:9": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "03e40e02a5c2b34c1f3a3b0dcfe823e2b546c2ab5fc94e023f36fc65f781602f": {
+      "pool": "recompute",
+      "status": "pending"
+    },
+    "9a2080eadbc6fbde357bf9160f9fc3ec693667cc8eeeab9b26a59601e961cc77": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "03e40e02a5c2b34c1f3a3b0dcfe823e2b546c2ab5fc94e023f36fc65f781602f",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "total_tokens": 16384
+      }
+    },
+    "d2b5490a22333051bd4c5e416df5ecb748cbee6dde2d6d202bd5b79a14384616": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "03e40e02a5c2b34c1f3a3b0dcfe823e2b546c2ab5fc94e023f36fc65f781602f",
+      "http_status": 200,
+      "error_type": null
+    },
+    "planning:9:10": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:9:10": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "d052740ad02faf913873a6dbd11565f04c21868c964ff5bf8e3d81a7ef4b2a29": {
+      "pool": "observation",
+      "status": "pending"
+    },
+    "40b27ba2dccc7b90cde46df80d793a7855b1a9aa43781305d7e72b72d6f2a63a": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "d052740ad02faf913873a6dbd11565f04c21868c964ff5bf8e3d81a7ef4b2a29",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 1127,
+        "completion_tokens": 58,
+        "total_tokens": 1185
+      }
+    },
+    "637c5c0320d76c3e0e40196ea7c615961458857d6a67b3d173050296e0cd96fc": {
+      "pool": "network",
+      "status": "unknown",
+      "operation_key": "d052740ad02faf913873a6dbd11565f04c21868c964ff5bf8e3d81a7ef4b2a29",
+      "terminal_reason": "WORKFLOW_CLOSED_WITHOUT_HTTP_RESULT"
+    },
+    "planning:10:11": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:10:11": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "7da01dd97f3d2ba8b390a7948a115d4b72a6c26215e97ed2e2f9d7515864e552": {
+      "pool": "observation",
+      "status": "pending"
+    },
+    "e63ac25b28227c35809551f03a274cb3d2afdd7b417c921b6ca53e9559d3ee6c": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "7da01dd97f3d2ba8b390a7948a115d4b72a6c26215e97ed2e2f9d7515864e552",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 366,
+        "completion_tokens": 242,
+        "total_tokens": 608
+      }
+    },
+    "planning:11:12": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:11:12": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "1637d859870acbb20acaf94cf3139c3062a23fb4d1832a45c391942f0f2bde5a": {
+      "pool": "observation",
+      "status": "pending"
+    },
+    "d2c332885fd52b8803df6bb3637ed2fc01343118f038b88f532f52cb8a709fda": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "1637d859870acbb20acaf94cf3139c3062a23fb4d1832a45c391942f0f2bde5a",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 1398,
+        "completion_tokens": 217,
+        "total_tokens": 1615
+      }
+    },
+    "planning:12:13": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:12:13": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "24d84c335f08be07087ae444a9fad9383ee38ca413be47f8978019450553ca4b": {
+      "pool": "observation",
+      "status": "pending"
+    },
+    "29ad8a6f877212fe5c15d90aad585091547d8bffa5b1cec2b3548b76a161462b": {
+      "pool": "network",
+      "status": "response_received",
+      "operation_key": "24d84c335f08be07087ae444a9fad9383ee38ca413be47f8978019450553ca4b",
+      "http_status": 200,
+      "error_type": null,
+      "usage": {
+        "prompt_tokens": 942,
+        "completion_tokens": 446,
+        "total_tokens": 1388
+      }
+    },
+    "planning:13:14": {
+      "pool": "planning",
+      "status": "pending"
+    },
+    "api:planning:13:14": {
+      "pool": "network",
+      "status": "pending"
+    },
+    "final:254ee652fd460b0d2e611537bd1b5f3e5bf007be82ba2c9140ccf1a196f73915": {
+      "pool": "finalization",
+      "status": "pending"
+    },
+    "api:final:254ee652fd460b0d2e611537bd1b5f3e5bf007be82ba2c9140ccf1a196f73915": {
+      "pool": "network",
+      "status": "pending"
+    }
+  },
+  "closed": true,
+  "stop_reason": "planner_request_review"
+}

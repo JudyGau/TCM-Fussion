@@ -1,0 +1,34 @@
+{
+  "dets": [
+    {
+      "label": "分泌组织",
+      "tight_bbox": [
+        1341,
+        991,
+        1802,
+        1490
+      ],
+      "confidence": "medium",
+      "score": 0.65,
+      "morphology": "不规则团块状腔隙，内含黄棕色/金黄色分泌物颗粒",
+      "source_tight_bbox": [
+        1341,
+        991,
+        1802,
+        1490
+      ],
+      "locate_expand": 1.5
+    }
+  ],
+  "roi": [
+    1024,
+    768,
+    2048,
+    1536
+  ],
+  "feature_id": "secretory_tissue",
+  "engine": "glm_targeted",
+  "count": 1,
+  "replacements": {},
+  "coordinate_system": "original_pixels"
+}

@@ -1,0 +1,17 @@
+{
+  "dets": [
+    {
+      "label": "其他",
+      "tight_bbox": [
+        362.9,
+        0.2,
+        1947.7,
+        1248.0
+      ],
+      "confidence": "low",
+      "score": 0.2708,
+      "morphology": "",
+      "granularity": "instance"
+    }
+  ]
+}

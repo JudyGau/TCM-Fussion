@@ -1,0 +1,26 @@
+{
+  "identity": "ad3ac036cdbab569f8cbabb6921b2f3327a37afd6fc88d39214e84f5ab5002ad",
+  "parent": "04427e9a18cb0993163f576f37bcfcfee16c9855de45ca9d6a99db8456773af1",
+  "artifacts": {
+    "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d": {
+      "id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "kind": "image",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_01.jpg",
+      "sha256": "a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "parents": [],
+      "image_id": "img_a47d7dc6eafc18ad47b462a866c4f435b6a79571d0cb3a0b5c3db43230273d4d",
+      "valid": true
+    },
+    "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b": {
+      "id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "kind": "image",
+      "path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_02.jpg",
+      "sha256": "e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "parents": [],
+      "image_id": "img_e11eb3b0385316789b2ca3ff37df3695a70eb1e6d9320109f064d4eeec6cff5b",
+      "valid": true
+    }
+  },
+  "records": [],
+  "version": "99ac15f55d5a02b31177b43176e3100d2830cebd179666d0e6b306aa1c5e08df"
+}

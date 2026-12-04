@@ -1,0 +1,23 @@
+{
+  "result": {
+    "crops_dir": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops",
+    "completion": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42/detection/crops.json"
+  },
+  "bundle": {
+    "root": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/afa1101d74508b42",
+    "paths": {
+      "crops_dir": "detection/crops",
+      "completion": "detection/crops.json"
+    },
+    "files": {
+      "detection/crops/stone_cell_view_01_01.json": "be7b176dffce95eee02a75a4e39951a09a9a9c58bfb0021b545e04c82c601a56",
+      "detection/crops/stone_cell_view_01_01.png": "09fc5e42fde259633083df9492e4888550ce9b1ef162843e68620d62c70a44ec",
+      "detection/crops/stone_cell_view_01_02.json": "da42c22e7002e30753346399d297c3f9fda8baa8378832a9cff97af55ee09302",
+      "detection/crops/stone_cell_view_01_02.png": "467a9d0f940f3bcb45758163a5f51503b48a490c718ed1c7d51902e31c5d0303",
+      "detection/crops/stone_cell_view_01_03.json": "c642f80b006b3c014e47949277e962690feae1b6b75a379d61cc18c69adf389a",
+      "detection/crops/stone_cell_view_01_03.png": "4bfb3f53d3b8211debbb42675328f61b3659615796d801c21acb309cc3e9a8c5",
+      "detection/crops.json": "5f49600fba576d8975d510f2f61e8018f72ef8f15c3fd38e030bd18d4ec49cca"
+    },
+    "quality": null
+  }
+}
