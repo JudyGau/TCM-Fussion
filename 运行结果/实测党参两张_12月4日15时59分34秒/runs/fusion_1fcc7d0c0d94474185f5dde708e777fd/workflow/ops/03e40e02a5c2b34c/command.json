@@ -1,17 +1,3 @@
-{
-  "argv": [
-    "/workspace/TCM-Fussion/.venv/vision/bin/python",
-    "-X",
-    "utf8",
-    "/workspace/TCM-Fussion/图像分割/cli/igm_segment_batch.py",
-    "--crops",
-    "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/crops",
-    "--out-dir",
-    "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/segmentation",
-    "--box-association",
-    "region_component",
-    "--size",
-    "2048x2048"
-  ],
-  "timeout_seconds": 180.0
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:94714e19b7efef1e8e76c4ff9d61f96c5359c6377bffd13f5290ba553303c6ed
+size 646

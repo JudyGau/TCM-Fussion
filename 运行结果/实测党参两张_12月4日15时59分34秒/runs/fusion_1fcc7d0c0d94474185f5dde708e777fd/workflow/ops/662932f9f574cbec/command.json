@@ -1,12 +1,3 @@
-{
-  "argv": [
-    "/workspace/TCM-Fussion/.venv/vision/bin/python",
-    "-X",
-    "utf8",
-    "-m",
-    "TCM_Fusion.cli.workflow_worker",
-    "--context",
-    "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/662932f9f574cbec/crop_context.json"
-  ],
-  "timeout_seconds": 180.0
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:62361de3adf456deb95afad85bc460656a2a4c1bc360f6456d3d412854f6f5ac
+size 368

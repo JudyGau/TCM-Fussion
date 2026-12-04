@@ -1,34 +1,3 @@
-{
-  "n_crops": 1,
-  "n_instances": 1,
-  "instances": [
-    {
-      "crop_id": "stone_cell_view_01_01",
-      "stem": "view_01",
-      "feature_id": "stone_cell",
-      "object_label": "石细胞",
-      "herb": "",
-      "px_per_um": "11.65",
-      "mask_file": "masks/view_01__stone_cell__inst01.png",
-      "igm_dir": "igm/stone_cell_view_01_01",
-      "igm_status": "ok",
-      "igm_area_ratio": 0.314207,
-      "granularity": "instance",
-      "n_components": 1,
-      "igm_polarity_conflict": false,
-      "igm_box": [
-        72,
-        72,
-        626,
-        618
-      ],
-      "igm_dropped_components": 0,
-      "igm_dropped_px": 0,
-      "igm_clipped_px": 0,
-      "igm_fg_outside_box_ratio": 0.0,
-      "igm_touches_border": "",
-      "igm_border_contact_ratio": "",
-      "igm_center_comp_ratio": 0.501
-    }
-  ]
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:ef724e5ce2dddefacbadebc144dc473c5f8022683d4ca428fb7e9a9859eba4a1
+size 828

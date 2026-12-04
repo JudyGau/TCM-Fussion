@@ -6,3 +6,5 @@
 *.h5 filter=lfs diff=lfs merge=lfs -text
 *.parquet filter=lfs diff=lfs merge=lfs -text
 *.tar.gz filter=lfs diff=lfs merge=lfs -text
+# 运行结果全量纳入 Git LFS（目录内所有文件）
+运行结果/** filter=lfs diff=lfs merge=lfs -text

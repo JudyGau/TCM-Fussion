@@ -1,13 +1,3 @@
-{
-  "schema": "multi-view-interface/v1",
-  "dry_run": false,
-  "kind": "实测",
-  "subject": "党参两张",
-  "purpose": "显微鉴别",
-  "view_count": 2,
-  "started_at": "2026-12-04T15:59:34.939838+08:00",
-  "base": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒",
-  "stage": "done",
-  "status": "completed",
-  "directory": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd"
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:2ec2c741cc6d8002cc7cdd972adc1eaa6b7fa1e50e93e6681a1ea774768d88f2
+size 491

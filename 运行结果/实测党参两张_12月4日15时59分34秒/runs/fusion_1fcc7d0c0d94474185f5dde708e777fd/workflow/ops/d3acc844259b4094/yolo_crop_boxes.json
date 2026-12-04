@@ -1,31 +1,3 @@
-{
-  "source_sha256": "4c7b5eeeb17dfd19cf2d45e3065d116f3f178132ec2df3f54d73618e5f1b5f88",
-  "image_size": [
-    370,
-    405
-  ],
-  "signature": {
-    "weights": "55a913007c19691b59972b52aeb0075f6533be1c923279949ccc3538c99e3d8a",
-    "class_map": "3e25aa349c59290ec17517b31cfe78c501d4965bd3294860c55e64210dde8611",
-    "detector_config": "34c0ef9ceec6ea4d2d47fe5289abaccb414e19900a5337edc03ca8dfcd935aec",
-    "python": "0cbc85980c7775114ad69915388c73174f84aaf95a877063394ad85599d75f6a",
-    "taxonomy_config": "9d6e1c877e135464e5abc7e88422fa47b30af4b8ad64c874c6bb019a1f891f18"
-  },
-  "confidence": 0.25,
-  "roi": null,
-  "dets": [
-    {
-      "label": "其他",
-      "tight_bbox": [
-        26.7,
-        46.2,
-        365.2,
-        404.4
-      ],
-      "confidence": "high",
-      "score": 0.8579,
-      "morphology": "",
-      "granularity": "instance"
-    }
-  ]
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:cfdda91c36165bc314e07a47743a2ea5ca74ea83db82d1a364b84b7ba44f6ee8
+size 869

@@ -1,21 +1,3 @@
-{
-  "tool": "inspect_crop",
-  "crop_id": "secretory_tissue_view_01_glm809388596c20_01",
-  "crop_json": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm809388596c20_01.json",
-  "crop_png": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/8b1c10494cb12d7a/scan/crops/secretory_tissue_view_01_glm809388596c20_01.png",
-  "source": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/view_01.jpg",
-  "tight_box": [
-    707,
-    1068,
-    922,
-    1306
-  ],
-  "output": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/7da01dd97f3d2ba8",
-  "visual_brief": "查看此裁图：区分所见腔隙内容物是乳汁管（联结管状、含淡黄色细颗粒）还是油细胞/油室（单个大圆腔含黄棕色油滴）；估测该结构腔径相对周围薄壁细胞的大小，并说明颗粒状分泌物是否在管内连续分布，供后续测量该结构宽度时判断可测边界。",
-  "tight_box_local": [
-    24,
-    24,
-    346,
-    381
-  ]
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:3c3a5532991e54d13c07fa78cbc7f4f51eca723c686aabe1265d90d276701746
+size 1303

@@ -1,15 +1,3 @@
-{
-  "argv": [
-    "/workspace/TCM-Fussion/.venv/vision/bin/python",
-    "-X",
-    "utf8",
-    "/workspace/TCM-Fussion/几何测量/measure.py",
-    "--masks",
-    "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/auto_measure/delivery",
-    "--out-prefix",
-    "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/ops/03e40e02a5c2b34c/auto_measure/measurement/result",
-    "--split-policy",
-    "all"
-  ],
-  "timeout_seconds": 180.0
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:fb40a1fde2db0b635f3ac349c3a4f162171c829c53f8d9f605bc5270453cfa09
+size 623

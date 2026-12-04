@@ -1,14 +1,3 @@
-{
-  "operation_key": "auto:08cdee71eb60377cbb54faa9e3add0042b2207fb5d1929436c4e8c27729f0428",
-  "budget_path": "/workspace/TCM-Fussion/运行结果/实测党参两张_12月4日15时59分34秒/runs/fusion_1fcc7d0c0d94474185f5dde708e777fd/workflow/resources.json",
-  "limits": {
-    "initialization": 3,
-    "recompute": 30,
-    "network": 200,
-    "planning": 60,
-    "observation": 40,
-    "total": 400,
-    "finalization": 1
-  },
-  "identity": "ad3ac036cdbab569f8cbabb6921b2f3327a37afd6fc88d39214e84f5ab5002ad"
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:37b226c784fc7ea43181e1678d8d43a3cb437226c242f9b69881c18b2590485a
+size 514
