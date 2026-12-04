@@ -318,6 +318,27 @@ async def _emit_images(rows, emitted, settle):
             await settle()
 
 
+async def _stream_thought(step, thought):
+    """后端只落盘完整思考文本；按前端节奏逐段更新步骤，模拟流式输出。"""
+    if not str(thought.get("text") or "").strip():
+        step.output = presentation.thought_markdown(thought)
+        return
+    text = presentation.thought_text(thought)
+    meta = presentation.thought_meta(thought)
+    duration = min(2.6, max(0.8, len(text) / 260))
+    interval = 0.05
+    updates = max(8, int(duration / interval))
+    chunk = max(1, (len(text) + updates - 1) // updates)
+    for end in range(chunk, len(text) + chunk, chunk):
+        done = min(end, len(text))
+        step.output = text[:done] + ("▍" if done < len(text) else "")
+        await step.update()
+        if done >= len(text):
+            break
+        await asyncio.sleep(interval)
+    step.output = text + (f"\n\n---\n\n{meta}" if meta else "")
+
+
 async def _emit_new(view, state, pause=0.0):
     """只追加尚未展示的步骤与图片，不重排既有内容。"""
     emitted = state["emitted"]
@@ -337,7 +358,14 @@ async def _emit_new(view, state, pause=0.0):
 
     # 按“思考 → 对应工具 → 该工具产物”的顺序渲染；工具仍在执行时只保留
     # 当前“进行中”步骤，等它结束再输出步骤和结果，避免结果排到后续思考之后。
-    for event in artifacts.event_timeline(view["thoughts"], view["tools"]):
+    timeline = artifacts.event_timeline(view["thoughts"], view["tools"])
+    pending_thoughts = [f"thought:{event['thought']['index']}" for event in timeline
+                        if event["kind"] == "thought"
+                        and f"thought:{event['thought']['index']}" not in emitted]
+    last_thought = pending_thoughts[-1] if pending_thoughts else None
+    # 运行中逐轮模拟流式；历史回放只让最后一轮流式，避免整页重放过慢。
+    stream_thoughts = (view.get("case") or {}).get("status") == "running" and len(pending_thoughts) <= 2
+    for event in timeline:
         if event["kind"] == "thought":
             thought = event["thought"]
             key = f"thought:{thought['index']}"
@@ -345,7 +373,10 @@ async def _emit_new(view, state, pause=0.0):
                 continue
             async with cl.Step(name=f"规划思考 · 第 {thought['index']} 轮", type="llm",
                                default_open=True) as step:
-                step.output = presentation.thought_markdown(thought)
+                if key == last_thought or stream_thoughts:
+                    await _stream_thought(step, thought)
+                else:
+                    step.output = presentation.thought_markdown(thought)
             emitted.add(key)
             await settle()
             continue

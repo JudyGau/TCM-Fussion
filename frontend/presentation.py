@@ -78,8 +78,18 @@ def candidates_markdown(rows):
     return "\n".join(lines)
 
 
-def thought_markdown(thought):
-    parts = [thought.get("text") or "（本轮无文本）"]
+def thought_text(thought):
+    """思考正文；候选审查改写过说明时，先展示模型原始说明。"""
+    text = thought.get("text") or "（本轮无文本）"
+    proposed = str(thought.get("proposed_text") or "").strip()
+    if proposed and proposed != text:
+        adopted = ("采用说明（候选审查）" if thought.get("summary_source") == "candidate_audit"
+                   else "采用说明")
+        return "\n\n".join(["**模型原始说明**", proposed, f"**{adopted}**", text])
+    return text
+
+
+def thought_meta(thought):
     meta = []
     if thought.get("tool"):
         meta.append(f"动作：{thought['tool']}")
@@ -91,9 +101,15 @@ def thought_markdown(thought):
         meta.append(f"停止建议：{thought['stop_advisory']}")
     if thought.get("total_tokens") is not None:
         meta.append(f"tokens：{thought['total_tokens']}")
+    return " · ".join(meta)
+
+
+def thought_markdown(thought):
+    parts = [thought_text(thought)]
+    meta = thought_meta(thought)
     if meta:
         parts.append("---")
-        parts.append(" · ".join(meta))
+        parts.append(meta)
     return "\n\n".join(parts)
 
 

@@ -48,6 +48,8 @@ def _build_case(root):
         "events": [
             {"phase": "planning_menu"},
             {"phase": "thought", "decision_summary": "先做初检，再决定分割对象",
+             "proposed_decision_summary": "模型原始说明：先看初检结果。",
+             "decision_summary_source": "candidate_audit",
              "tool": "detect_fov_initial", "action_id": "a1", "decision_source": "model",
              "physical_partner_ids": ["a2"],
              "execution_choice": {"kind": "action"},
@@ -163,7 +165,13 @@ class BuildViewTest(unittest.TestCase):
             self.assertAlmostEqual(view["candidates"][0]["probability"], 0.8, places=6)
             self.assertEqual(len(view["thoughts"]), 1)
             self.assertIn("先做初检", view["thoughts"][0]["text"])
+            self.assertEqual(view["thoughts"][0]["proposed_text"], "模型原始说明：先看初检结果。")
+            self.assertEqual(view["thoughts"][0]["summary_source"], "candidate_audit")
             self.assertEqual(view["thoughts"][0]["physical_partner_ids"], ["a2"])
+            thought_markdown = presentation.thought_markdown(view["thoughts"][0])
+            self.assertIn("模型原始说明", thought_markdown)
+            self.assertIn("采用说明（候选审查）", thought_markdown)
+            self.assertIn("动作：detect_fov_initial", thought_markdown)
             self.assertEqual(view["tools"][0]["tool"], "detect_fov_initial")
             self.assertEqual(view["tools"][0]["action_id"], "a1")
             self.assertEqual(view["tools"][0]["elapsed_seconds"], 10.01)

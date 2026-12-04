@@ -88,11 +88,11 @@ chainlit run frontend/app.py -w
 
 | 文件 | 职责 |
 | --- | --- |
-| `app.py` | Chainlit 入口：上传、设置、实跑（含环境检查）、轮询、会话查看、取消 |
-| `artifacts.py` | 只读解析 case 产物；半写 JSON 容忍 |
+| `app.py` | Chainlit 入口：上传、设置、实跑（含环境检查）、轮询、会话查看、取消、规划思考流式展示 |
+| `artifacts.py` | 只读解析 case 产物（含规划思考原始说明）；半写 JSON 容忍 |
 | `sessions.py` | 文件式会话记录：事件、上传清单、运行关联、侧栏清单与旧 case 导入 |
 | `public/custom.js` | 左侧历史会话栏、右侧运行导航、会话选择 cookie、会话查看页自动滚动 |
 | `public/sidebar.css` | 侧栏与运行导航样式、状态样式与主区域偏移 |
 | `inputs.py` | 图像校验、短标签校验、`input_proof.json` 清单生成 |
 | `runner.py` | 后端 `multi-view` 子进程、输出收集、有界终止 |
-| `presentation.py` | 无框架依赖的 Markdown 渲染（可单测） |
+| `presentation.py` | 无框架依赖的 Markdown 渲染（报告、工具结果、规划思考原始说明；可单测） |
