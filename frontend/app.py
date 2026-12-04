@@ -318,6 +318,64 @@ async def _emit_images(rows, emitted, settle):
             await settle()
 
 
+async def _watch_planning_stream(case_root, state):
+    """实时读取后端规划增量，在最终思考落盘前先展示“模型思考”。"""
+    step = None
+    request = None
+    shown = ""
+
+    async def drop_step():
+        nonlocal step
+        if step is None:
+            return
+        if state.get("live_stream_step") is not step:
+            step = None
+            return
+        state["live_stream_step"] = None
+        try:
+            await step.remove()
+        except Exception:  # noqa: BLE001 - 页面已关闭时移除失败可忽略
+            pass
+        step = None
+
+    try:
+        while not state.get("cancelled"):
+            if step is not None and state.get("live_stream_step") is not step:
+                step = None
+            run_dir = artifacts.find_run_dir(Path(case_root))
+            stream = artifacts.planning_stream(run_dir) if run_dir else None
+            if stream is not None:
+                if stream["request"] != request:
+                    await drop_step()
+                    request = stream["request"]
+                    shown = ""
+                text = stream["reasoning"] or stream["content"]
+                if text and not stream["done"]:
+                    if step is None:
+                        state["live_stream_step"] = cl.Step(
+                            name="规划思考 · 正在生成", type="llm", default_open=True)
+                        step = state["live_stream_step"]
+                        prefix = ("**模型思考**\n\n" if stream["reasoning"]
+                                  else "**模型输出**\n\n")
+                        await step.stream_token(prefix + text)
+                        shown = text
+                    elif text.startswith(shown):
+                        delta = text[len(shown):]
+                        if delta:
+                            await step.stream_token(delta)
+                        shown = text
+                    else:
+                        shown = text
+            await asyncio.sleep(0.12)
+    except asyncio.CancelledError:
+        await drop_step()
+        raise
+    except Exception as exc:  # noqa: BLE001 - 展示失败不影响后端运行
+        logger.warning("规划流式展示失败：%s", exc)
+    finally:
+        await drop_step()
+
+
 async def _stream_thought(step, thought):
     """后端只落盘完整思考文本；按前端节奏逐段更新步骤，模拟流式输出。"""
     if (not str(thought.get("text") or "").strip()
@@ -372,9 +430,19 @@ async def _emit_new(view, state, pause=0.0):
             key = f"thought:{thought['index']}"
             if key in emitted:
                 continue
+            live_stream = state.get("live_stream_step")
+            streamed = key == last_thought and live_stream is not None
+            if streamed:
+                state["live_stream_step"] = None
+                try:
+                    await live_stream.remove()
+                except Exception:  # noqa: BLE001 - 流式步骤已移除时忽略
+                    pass
             async with cl.Step(name=f"规划思考 · 第 {thought['index']} 轮", type="llm",
                                default_open=True) as step:
-                if key == last_thought or stream_thoughts:
+                if streamed:
+                    step.output = presentation.thought_markdown(thought)
+                elif key == last_thought or stream_thoughts:
                     await _stream_thought(step, thought)
                 else:
                     step.output = presentation.thought_markdown(thought)
@@ -697,6 +765,11 @@ async def _watch_session(session_id, rendered, pause=0.02):
                         content=f"### 运行 {index} · {subject}（{sessions.status_label(status)}）"
                     ).send()
                 view = await _render_case(path, states[marker], pause=pause)
+                if status == "running" and states[marker].get("stream_task") is None:
+                    task = asyncio.create_task(_watch_planning_stream(path, states[marker]))
+                    states[marker]["stream_task"] = task
+                    BACKGROUND_TASKS.add(task)
+                    task.add_done_callback(BACKGROUND_TASKS.discard)
                 last_case_status = (view.get("case") or {}).get("status")
                 if status != "running" and last_case_status in ("completed", "failed", "cancelled"):
                     rendered.add(marker)
@@ -727,6 +800,11 @@ async def _watch_session(session_id, rendered, pause=0.02):
             await status_message.update()
     except asyncio.CancelledError:
         raise
+    finally:
+        for state in states.values():
+            task = state.pop("stream_task", None)
+            if task is not None:
+                task.cancel()
 
 
 @cl.action_callback("stop_session")
@@ -1090,6 +1168,11 @@ async def _run_live(runner, config, subject, live_started, existing, state):
                 _record_session_run(case_root, subject, state)
             if case_root is not None:
                 view = await _render_case(case_root, state)
+                if state.get("stream_task") is None:
+                    task = asyncio.create_task(_watch_planning_stream(case_root, state))
+                    state["stream_task"] = task
+                    BACKGROUND_TASKS.add(task)
+                    task.add_done_callback(BACKGROUND_TASKS.discard)
             await _update_live_step(live_step, view, running=True)
             now = time.time()
             if now - last_update >= STATUS_UPDATE_SECONDS:
@@ -1133,6 +1216,9 @@ async def _run_live(runner, config, subject, live_started, existing, state):
                 await runner.terminate()
         raise
     finally:
+        stream_task = state.pop("stream_task", None)
+        if stream_task is not None:
+            stream_task.cancel()
         try:
             await _update_live_step(live_step, view, running=False,
                                     detail="进行中 · 已取消" if state.get("cancelled") else "进行中 · 已结束")

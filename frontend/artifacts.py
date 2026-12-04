@@ -196,6 +196,44 @@ def thoughts(run_dir):
     return rows, None
 
 
+def planning_stream(run_dir):
+    """读取规划流式增量（``planning_stream.jsonl``）；缺失或半写时返回 ``None``。"""
+    if not run_dir:
+        return None
+    path = Path(run_dir) / "planning_stream.jsonl"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    reasoning, content = [], []
+    request, done, error = None, False, None
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(row, dict):
+            continue
+        kind = row.get("type")
+        if kind == "start":
+            request = row.get("request_number")
+            reasoning, content = [], []
+            done, error = False, None
+        elif kind == "reasoning":
+            reasoning.append(str(row.get("delta") or ""))
+        elif kind == "content":
+            content.append(str(row.get("delta") or ""))
+        elif kind == "done":
+            done = True
+        elif kind == "error":
+            done = True
+            error = row.get("reason")
+    if request is None:
+        return None
+    return {"request": request, "reasoning": "".join(reasoning),
+            "content": "".join(content), "done": done, "error": error}
+
+
 def _scan_summary(run_dir, key):
     """``feature_scan`` 的补扫摘要；缺失或半写时返回 ``None``。"""
     path = Path(run_dir) / "workflow" / "ops" / operation_id(key) / "scan" / "scan_result.json"

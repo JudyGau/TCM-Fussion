@@ -605,5 +605,41 @@ class RunnerTest(unittest.TestCase):
             runner._ensure_idle()
 
 
+class PlanningStreamTest(unittest.TestCase):
+    def test_parses_deltas_and_done(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            (run / "planning_stream.jsonl").write_text(
+                "\n".join([
+                    json.dumps({"type": "start", "request_number": 2}),
+                    json.dumps({"type": "reasoning", "delta": "先看"}),
+                    json.dumps({"type": "reasoning", "delta": "缺口"}),
+                    json.dumps({"type": "content", "delta": "选择A1"}),
+                    json.dumps({"type": "done", "request_number": 2}),
+                ]),
+                encoding="utf-8",
+            )
+            stream = artifacts.planning_stream(run)
+            self.assertEqual(stream["request"], 2)
+            self.assertEqual(stream["reasoning"], "先看缺口")
+            self.assertEqual(stream["content"], "选择A1")
+            self.assertTrue(stream["done"])
+            self.assertIsNone(stream["error"])
+
+    def test_missing_and_partial_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp)
+            self.assertIsNone(artifacts.planning_stream(run))
+            (run / "planning_stream.jsonl").write_text(
+                json.dumps({"type": "start", "request_number": 1}) + "\n"
+                + json.dumps({"type": "reasoning", "delta": "思考"}) + "\n"
+                + '{"type": "reasoning", "delta": "半写',
+                encoding="utf-8",
+            )
+            stream = artifacts.planning_stream(run)
+            self.assertEqual(stream["reasoning"], "思考")
+            self.assertFalse(stream["done"])
+
+
 if __name__ == "__main__":
     unittest.main()

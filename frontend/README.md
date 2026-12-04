@@ -18,6 +18,7 @@
 | `interface_status.json` | 任务状态、阶段、视野数与错误码 |
 | `a_prediction.json` | 每视野候选榜，前端按标签跨视野等权平均 |
 | `agent_trace.json` | `phase=thought` 的隐藏思考 `reasoning_content`、决策说明、所选动作、停止原因、证据版本 |
+| `planning_stream.jsonl` | 规划请求的 SSE 增量（`start`/`reasoning`/`content`/`done`/`error`），供运行中实时展示 |
 | `workflow/operations.json` + `workflow/action_timeline.json` | 工具执行终态与耗时 |
 | `workflow/ops/<op>/…` | 检测裁图、补扫裁图、分割掩码/叠加图、分类判别、观察文本、测量结果叠加图与数值 |
 | `output.json` / `final_assessment.json` / `report.md` | 交付状态、候选对比、复核原因与报告正文 |
@@ -88,8 +89,8 @@ chainlit run frontend/app.py -w
 
 | 文件 | 职责 |
 | --- | --- |
-| `app.py` | Chainlit 入口：上传、设置、实跑（含环境检查）、轮询、会话查看、取消、规划思考流式展示 |
-| `artifacts.py` | 只读解析 case 产物（含规划思考隐藏思考与原始说明）；半写 JSON 容忍 |
+| `app.py` | Chainlit 入口：上传、设置、实跑（含环境检查）、轮询、会话查看、取消、规划思考实时增量展示 |
+| `artifacts.py` | 只读解析 case 产物（含规划思考隐藏思考、原始说明与流式增量）；半写 JSON 容忍 |
 | `sessions.py` | 文件式会话记录：事件、上传清单、运行关联、侧栏清单与旧 case 导入 |
 | `public/custom.js` | 左侧历史会话栏、右侧运行导航、会话选择 cookie、会话查看页自动滚动 |
 | `public/sidebar.css` | 侧栏与运行导航样式、状态样式与主区域偏移 |
