@@ -79,13 +79,16 @@ def candidates_markdown(rows):
 
 
 def thought_text(thought):
-    """思考正文；候选审查改写过说明时，先展示模型原始说明。"""
+    """思考正文；优先展示模型隐藏思考，候选审查改写时保留原始说明。"""
     text = thought.get("text") or "（本轮无文本）"
+    label = ("采用说明（候选审查）" if thought.get("summary_source") == "candidate_audit"
+             else "决策说明")
+    reasoning = str(thought.get("reasoning") or "").strip()
+    if reasoning:
+        return "\n\n".join(["**模型思考**", reasoning, f"**{label}**", text])
     proposed = str(thought.get("proposed_text") or "").strip()
     if proposed and proposed != text:
-        adopted = ("采用说明（候选审查）" if thought.get("summary_source") == "candidate_audit"
-                   else "采用说明")
-        return "\n\n".join(["**模型原始说明**", proposed, f"**{adopted}**", text])
+        return "\n\n".join(["**模型原始说明**", proposed, f"**{label}**", text])
     return text
 
 

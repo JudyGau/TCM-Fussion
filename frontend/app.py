@@ -320,12 +320,13 @@ async def _emit_images(rows, emitted, settle):
 
 async def _stream_thought(step, thought):
     """后端只落盘完整思考文本；按前端节奏逐段更新步骤，模拟流式输出。"""
-    if not str(thought.get("text") or "").strip():
+    if (not str(thought.get("text") or "").strip()
+            and not str(thought.get("reasoning") or "").strip()):
         step.output = presentation.thought_markdown(thought)
         return
     text = presentation.thought_text(thought)
     meta = presentation.thought_meta(thought)
-    duration = min(2.6, max(0.8, len(text) / 260))
+    duration = min(3.2, max(0.8, len(text) / 240))
     interval = 0.05
     updates = max(8, int(duration / interval))
     chunk = max(1, (len(text) + updates - 1) // updates)

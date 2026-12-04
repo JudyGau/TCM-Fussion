@@ -195,8 +195,11 @@ class LLMPlanner:
             msg['role']: len(msg['content'].encode('utf-8')) for msg in payload['messages']}
         from TCM_Fusion.lib.runtime.hard_calls import post
         body = post(payload,self.client.timeout_s)
+        message = body["choices"][0]["message"]
+        # 规划模型的隐藏思考只写入本轮thought事件供前端展示，不回灌后续请求。
+        self.last_reasoning_content = str(message.get("reasoning_content") or "").strip()
         try:
-            text = body["choices"][0]["message"]["content"].strip()
+            text = message["content"].strip()
             if text.startswith("```"):
                 text = '\n'.join(text.splitlines()[1:-1])
             reply = json.loads(text)
@@ -1340,9 +1343,11 @@ def build_graph(runtime, toolbox, *, max_requests=6, max_steps=6, planner=None,
                 if override:
                     decision_text['proposed_override_reason'] = override_reason
                     override_reason = audit_summary
+            planner_reasoning = getattr(planner_box[0], "last_reasoning_content", None)
             events.append({"phase": "thought", "decision_source": planner_source,
                            "action_id": chosen['action_id'] if chosen else None,
                            "tool": chosen['tool'] if chosen else None, "usage": usage,
+                           **({"reasoning_content": planner_reasoning} if planner_reasoning else {}),
                            "physical_partner_ids": [p['action_id'] for p in partners],
                            "execution_choice": reply.get('execution_choice',{'kind':'action','format':'legacy'}),
                            "choice_normalization": reply.get('choice_normalization'),

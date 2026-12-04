@@ -181,6 +181,7 @@ def thoughts(run_dir):
         rows.append({
             "index": len(rows) + 1,
             "text": str(event.get("decision_summary") or "").strip(),
+            "reasoning": str(event.get("reasoning_content") or "").strip(),
             "proposed_text": str(event.get("proposed_decision_summary") or "").strip(),
             "summary_source": event.get("decision_summary_source"),
             "tool": event.get("tool"),
